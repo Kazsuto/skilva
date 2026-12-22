@@ -39,6 +39,8 @@ const TRACE_FILE = path.join(TRACE_DIR, "trace.md");
 const STATE_FILE = path.join(TRACE_DIR, ".trace-state");
 // A branch switch can put hundreds of commits between two fires.
 const MAX_COMMITS = 10;
+// How long finished history stays in the ledger.
+const KEEP_DAYS = 30;
 
 // Working-tree state as a path -> status-code map. Parsed by fixed porcelain
 // columns (2 status chars, then the path); no global trim, which would eat the
@@ -261,6 +263,23 @@ function parseSaves(text) {
   return saves;
 }
 
+// Drops activity lines and closed saves older than KEEP_DAYS. Open saves,
+// `shipped` lines (next checks open briefs against them) and any line it does
+// not recognize stay.
+function prune(lines) {
+  const limit = Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000;
+  const old = (date) => Date.parse(date) < limit;
+  let dropping = false;
+  return lines.filter((l) => {
+    const h = l.match(SAVE_HEADER);
+    if (h) dropping = h[3] !== "open" && old(h[1]);
+    else if (dropping && l.trim() && !/^- \w+: /.test(l)) dropping = false;
+    if (dropping) return false;
+    const entry = l.match(/^- \[[^\]]+\]\s+(\S+)\s+\|.*\|\s+status:\s+(\w+)\s*$/);
+    return !(entry && entry[2] !== "shipped" && old(entry[1]));
+  });
+}
+
 function runSave(rest) {
   const fields = {};
   // Refuse what would be dropped, before the older saves are closed.
@@ -291,17 +310,21 @@ function runSave(rest) {
   // The new save carries forward what is left. Older open saves on this branch
   // are never resumed explicitly, so close them here or they pile up.
   let superseded = 0;
-  const kept = ledger.split("\n").map((l) => {
+  const lines = ledger.split("\n");
+  // Pruned before closing: an old open save closed here stays another round.
+  const recent = prune(lines);
+  const pruned = lines.length - recent.length;
+  const kept = recent.map((l) => {
     const h = l.match(SAVE_HEADER);
     if (!h || h[2] !== branch || h[3] !== "open" || keep.has(h[1])) return l;
     superseded++;
     return l.replace(/status: open\s*$/, "status: superseded");
   });
-  if (superseded) fs.writeFileSync(TRACE_FILE, kept.join("\n"));
+  if (superseded || pruned) fs.writeFileSync(TRACE_FILE, kept.join("\n"));
   const date = now();
-  const lines = [`\n### save ${date} | branch ${branch} | status: open`];
-  for (const k of SAVE_FIELDS) if (fields[k]) lines.push(`- ${k}: ${fields[k]}`);
-  fs.appendFileSync(TRACE_FILE, lines.join("\n") + "\n\n");
+  const block = [`\n### save ${date} | branch ${branch} | status: open`];
+  for (const k of SAVE_FIELDS) if (fields[k]) block.push(`- ${k}: ${fields[k]}`);
+  fs.appendFileSync(TRACE_FILE, block.join("\n") + "\n\n");
   process.stdout.write(`Saved ${date}${superseded ? `, ${superseded} older open save(s) superseded` : ""}\n`);
   process.exit(0);
 }

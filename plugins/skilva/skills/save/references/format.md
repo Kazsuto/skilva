@@ -73,6 +73,8 @@ a value is refused, and nothing is written. `status` goes `open` -> `resumed` th
 A new save sets the older open saves on the same branch to `superseded`:
 the newest one carries forward what is left, so only it stays open. A save
 about other work is left open with `--keep <iso-date>[,<iso-date>]`.
+Each new save also drops the activity lines and closed saves older than 30
+days. Open saves and `shipped` lines stay, whatever their age.
 `trace.cjs saves [--all]` lists them as JSON, newest first. On its
 first write the script adds `.claude/trace.md` and `.claude/.trace-state` to
 `.git/info/exclude`: the ledger is private to the machine and never

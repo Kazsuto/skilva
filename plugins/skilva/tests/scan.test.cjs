@@ -165,6 +165,26 @@ test("--keep leaves a save about other work open, and refuses an unknown one", (
   assert.equal(open(), 1);
 });
 
+test("a save drops history older than 30 days, never an open save or a shipped line", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "skilva-prune-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q", "-b", "main"], { cwd: root });
+  const day = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString().replace(/\.\d+Z$/, "Z");
+  const entry = (n, what, status = "wip") => `- [src] ${day(n)} | done: ${what} | files: - | status: ${status}`;
+  const block = (n, branch, status, next) => `\n### save ${day(n)} | branch ${branch} | status: ${status}\n- next: ${next}\n`;
+  const ledger = path.join(root, ".claude/trace.md");
+  fs.mkdirSync(path.dirname(ledger));
+  fs.writeFileSync(ledger, ["# Trace", "", "a note by hand", entry(40, "old-edit"), entry(40, "old-ship", "shipped"), entry(29, "recent-edit"),
+    block(40, "main", "resumed", "old-closed"), entry(39, "after-block"), block(40, "other", "open", "old-open-elsewhere"),
+    block(40, "main", "open", "old-open-here"), block(29, "main", "superseded", "recent-closed"), ""].join("\n"));
+  execFileSync(process.execPath, [path.join(__dirname, "../skills/save/scripts/trace.cjs"), "save", "--next", "new-save"], { cwd: root });
+  const text = fs.readFileSync(ledger, "utf8");
+  for (const gone of ["old-edit", "old-closed", "after-block"]) assert.ok(!text.includes(gone), gone);
+  for (const kept of ["a note by hand", "old-ship", "recent-edit", "old-open-elsewhere", "old-open-here", "recent-closed", "new-save"])
+    assert.ok(text.includes(kept), kept);
+  assert.equal(text.match(/^### save /gm).length, 4);
+});
+
 test("refuses a save that would drop a field, and leaves the open one alone", (t) => {
   const root = repo(t);
   run(root, tracer, "save", "--done", "a", "--next", "b");
