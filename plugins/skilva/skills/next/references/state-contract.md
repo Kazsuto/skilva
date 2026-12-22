@@ -66,9 +66,10 @@ build sets a brief `in_progress` when it starts. At finish it sets the brief `sh
 ## Buckets (how the scanner classifies)
 
 - OPEN (actionable): brief `ready`/`in_progress`, propose `Accepted`.
-- WIP (authoring): brief `draft`, propose `Draft`/`Review`.
+- WAITING (needs the user's approval): brief `draft`, propose `Draft`/`Review`. Always
+  shown, in the banner too, with the skill that finishes it (`/brief`, `/propose`),
+  never the `/build` of `resume_cmd`.
 - DONE (hidden by default): `shipped`, `superseded`, `Rejected`.
-- roadmap (`type: roadmap`): OPEN when `ready`, else WIP; `superseded` is DONE.
 
 ## Other sources
 

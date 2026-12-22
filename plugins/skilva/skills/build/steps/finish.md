@@ -32,7 +32,8 @@ left. Then:
 - Unless `--no-commit`, run `git status` on the spec folder: only `trace.md` may
   remain uncommitted, on `base` as on a work branch.
 - Large change: suggest in one line a `/skilva:review` in a new session, whose
-  fresh context catches more. Never start it.
+  fresh context catches more. Never start it. When the user asked Skilva for the
+  whole path, return to it instead: it runs the review in this session.
 - Work branch: give the PR command ready to run, and create it only on the
   user's go: `gh pr create --base <base> --head <branch>`, Conventional Commits
   title, body in English with what changed and how it was verified. Graphite

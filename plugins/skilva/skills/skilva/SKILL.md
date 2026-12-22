@@ -1,120 +1,51 @@
 ---
 name: skilva
-description: Use when the user invokes Skilva, needs help choosing an approach, or wants an end-to-end task handled with the installed Skilva skills.
+description: Picks the right Skilva skill for a request and carries a task from idea to reviewed code, stopping at each approval. Use when the user names Skilva, does not know which approach to take, or wants the whole path handled, as in "occupe-toi de tout", "du cadrage jusqu'au code relu" or "take it from idea to done". Not for a request that one other skill covers.
 ---
 
 # Skilva
 
-One entry point, the shortest sufficient workflow. Read and apply selected
-skills; do not reproduce their procedures here. Work solo by default.
+Take the shortest path that is enough. The chosen skill owns its procedure and
+its approvals: never repeat or replace them here.
 
-## Start
+## Choose
 
-Load steps/step-00-init.md. Keep the objective, scope, constraints, decisions,
-artifact paths, permissions and remaining questions in conversation.
-Reuse existing artifacts; no mandatory orchestration file or roadmap.
+Read the request, the project instructions and what already exists. Ask only
+what would change the path, the scope or the safety, grouped in one message
+with a recommended answer. With no request, ask what result the user wants.
 
-With no description, ask what outcome the user wants and whether they want
-advice, a document, or implementation. Use the runtime's native question form
-when available and permitted in the active mode; otherwise ask in plain text.
-Wait for the answer: a preselected option is not submitted consent.
-
-With a description, inspect supplied context and relevant project instructions
-first. Ask only missing questions that could change the route, scope or safety.
-Use small adaptive batches, not a fixed questionnaire or complexity score.
-Existing answers and accepted artifacts are not another interview.
-
-## Choose the next useful step
-
-Use the live installed skill inventory, including actual names and paths.
-These routes express intent, not a required sequence or proof of installation:
-
-| Evidence or requested outcome | Next step |
+| The user wants | Skill |
 |---|---|
-| Product outcome, audience or scope needs a durable specification | brief |
-| Consequential technical choice remains unresolved | propose |
-| Clear implementation request or approved implementation artifact | build |
-| External facts are needed to answer the current question | websearch |
-| Start a session, resume what was left, discover unfinished work | next |
-| End a session and keep the thread for the next one | save |
-| Analyze code in depth, find what is wrong or illogical | review |
-| Read project activity or explicitly record progress | save |
-| Explicit phased roadmap or genuine multi-workstream sequencing | Roadmap below |
+| to settle what to build, for whom, within which limits | `brief` |
+| to settle a technical choice that is costly to undo | `propose` |
+| a clear change, a fix, a `ready` brief or an `Accepted` proposal built | `build` |
+| code read in depth, without fixing it | `review` |
+| a current or external fact, a comparison of sources | `websearch` |
+| to resume, or to see what is left open | `next` |
+| to go on now with a fresh context | `nap` |
+| to stop here and keep the thread, or to log progress | `save` |
 
-For another installed Skilva skill, match its declared purpose to the missing
-result. Do not route back to Skilva.
-A bug does not imply a GitHub issue; a large change does not imply a brief.
-A short clarification can resolve uncertainty without creating a document.
-For advice-only requests, recommend the shortest path and stop before execution.
+A bug or a large change does not call for a brief by itself. For advice only,
+answer, name the shortest path and stop without changing anything.
 
-Before routing to build in a Git repository, check whether another spec is
-already running there: a checkout under `.worktrees/`, or an unfinished
-`trace.md` beside a different spec. If there is one, say so in one line and
-ask whether to run this spec with `-w`, in its own worktree and its own
-session. Follow the answer; never pick `-w` on your own, and never propose
-it when nothing else is running.
+## Run
 
-## Apply, then reassess
+1. Say in one sentence which skill you use and why.
+2. Invoke it with the harness's skill tool, or read its whole `SKILL.md` when
+   there is none. Give it the goal, the limits, the decisions made and the
+   files already produced, so that it asks nothing twice.
+3. When it ends, look at what remains. Never redo finished work.
+   - The user asked for the whole path: go on in this session, one skill at a
+     time, stopping at each approval.
+   - Otherwise stop, and give the command of the next useful skill, to run in a
+     new session after a brief or a proposal. Points picked in a review are a
+     request: run them here.
 
-1. Name the selected skill and the concrete reason in one short update.
-2. Resolve it from the live inventory and read its complete SKILL.md before
-   acting. Load only the linked references/scripts required by that skill.
-   Resolve relative resources from that skill's directory, never Skilva's.
-   Do not guess sibling cache paths.
-3. Pass the current objective, constraints, decisions, artifacts, authorizations
-   and unknowns into the step. Follow its actual instructions, not its summary.
-4. When it returns a result, update that context and reassess what remains.
-   Continue only inside the user's original authorized outcome. Child skills
-   do not launch one another; Skilva owns the transition. When a skill ends
-   by suggesting the next one (an unclear brief: a
-   proposal; review: the skill per point; next: the picked item), offer that
-   step in one line and run it only on the user's yes, one link at a time. The one inline
-   exception is the shared "Verify external facts" lookup: any skill may read
-   the `websearch` skill and run one search without handing control over.
+A request for the whole path is never the approval of a brief or a proposal,
+nor consent to agents, a push, a publication or an installation. Never add
+`--deep` or another option that stands for consent yourself.
 
-Missing or unreadable skill: state the gap. Do not claim to have used it or
-silently install it. Offer installation or a clearly labeled native fallback;
-stop if the missing capability is essential. No whole-config scan by default.
+If the skill you need is missing, say so before anything else. Offer to install
+it or to do the work without it, and never claim to have used it.
 
-Standalone stop rules end that skill's step, not an already authorized broader
-Skilva task. They never waive approval gates: a proposal remains Draft/Review
-until explicitly accepted; build requires a ready brief or Accepted proposal
-when consuming one. Analysis is not permission to implement. Issue creation,
-closure, commits, pushes, installs and delegation retain their approval rules.
-If a selected skill explicitly forbids the required transition, stop and ask.
-
-Stop when the outcome is delivered, approval is needed, the user stops, or a
-step cannot progress. No repeated unchanged route, redoing completed work,
-automatic reviewers, model retuning or ceremonial launch confirmations.
-
-## Verify external facts
-
-Before stating an external fact (a version, an API, a price, a date, a
-regulation, the behaviour of a tool or library, a person or company), search
-first when the runtime offers web search: read the `websearch` skill and run
-one quick search, then cite the source. One search per fact; `--deep` only on
-request. Without web search, mark the claim unverified. Facts visible in the
-repository or the request need no search.
-
-## Optional efficiency plugins
-
-With Espresso or another efficiency plugin, Skilva still owns routing and
-the selected skill retains its approval gates, specialized agents, model
-assignments, schemas, artifacts and verification. An automatic delegation
-setting does not waive these rules or authorize a competing team/reviewer.
-Use the stricter applicable scope and concurrency limit. No plugin is required;
-without one, the workflow is unchanged. Never install one as a routing side effect.
-
-## Optional roadmap and configuration
-
-For a requested roadmap or `-r <slug>`, read the existing roadmap if present
-and steps/step-03-plan.md. Preserve its schema and finished phases. Research
-only unresolved external questions through websearch when available.
-Render scripts/render.py only for `--html` or an explicit request. Mark ready
-when approved; a roadmap request alone does not authorize implementation.
-
-`-a` permits explicit assumptions, not new permissions; `--no-agents` stays solo.
-Any delegation requires consent and uses the harness's own agents: at most
-three independent read-only units, no nested delegation.
-Write commands in the harness syntax: `/skilva:build` in Claude Code, where
-`/build` is unknown, `$build` in Codex.
+Write commands as `/skilva:build` in Claude Code and `$build` in Codex.

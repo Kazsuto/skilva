@@ -26,14 +26,17 @@ function repoRoot() {
 
 const SKIP = new Set(["node_modules", ".git", "target", "dist", ".next", "vendor"]);
 
-// Claude Code scopes plugin skills: `/build` is only callable as `/skilva:build`. Artifacts
-// keep the neutral form; it is rewritten here, at display time.
+// Claude Code scopes plugin skills (`/skilva:build`), Codex calls them `$build`. Artifacts
+// keep the neutral `/build`; it is rewritten here, at display time.
 const SKILLS = new Set(["skilva", "brief", "propose", "build", "next", "nap", "save", "review", "websearch"]);
 // Artifacts written before the rename still hold the Arsenal command names.
 const RENAMED = { arsenal: "skilva", ship: "build", trace: "save" };
 const COMMAND = /^\/([a-z-]+)(?::([a-z-]+))?(?=\s|$)/;
+// Both clients run the same hooks.json, and Codex also sets CLAUDE_PLUGIN_ROOT for
+// compatibility. Only Codex sets PLUGIN_ROOT.
 const IN_CLAUDE_CODE =
-  flags.has("--claude-code") || Boolean(process.env.CLAUDECODE || process.env.CLAUDE_PLUGIN_ROOT);
+  !process.env.PLUGIN_ROOT &&
+  (flags.has("--claude-code") || Boolean(process.env.CLAUDECODE || process.env.CLAUDE_PLUGIN_ROOT));
 
 function currentCommand(cmd) {
   return cmd.replace(COMMAND, (m, first, second) => {
@@ -44,8 +47,8 @@ function currentCommand(cmd) {
 }
 
 function harnessCommand(cmd) {
-  if (!IN_CLAUDE_CODE) return cmd;
-  return cmd.replace(/^\/([a-z-]+)(?=\s|$)/, (m, name) => (SKILLS.has(name) ? `/skilva:${name}` : m));
+  const prefix = IN_CLAUDE_CODE ? "/skilva:" : "$";
+  return cmd.replace(/^\/([a-z-]+)(?=\s|$)/, (m, name) => (SKILLS.has(name) ? prefix + name : m));
 }
 
 function walk(dir, out) {
@@ -192,7 +195,7 @@ function resumeSave(root, date) {
   return true;
 }
 
-// status -> bucket. open = actionable now; wip = still authoring; done = hidden by default.
+// status -> bucket. open = actionable now; wip = waiting for approval; done = hidden by default.
 function bucket(kind, status) {
   const s = (status || "").toLowerCase();
   if (kind === "prd") {
@@ -202,11 +205,6 @@ function bucket(kind, status) {
     return "wip"; // draft or unknown = still being authored
   }
   if (kind === "review") return status === "done" ? "done" : "open";
-  if (kind === "roadmap") {
-    if (s === "ready") return "open"; // next move: /brief a phase, or re-discuss
-    if (s === "superseded") return "done";
-    return "wip";
-  }
   // rfc
   if (s === "accepted") return "open";
   if (s === "shipped" || s === "rejected") return "done";
@@ -244,10 +242,9 @@ function collect(root) {
       fm.type === "propose" ||
       fm.type === "rfc" ||
       ["PROPOSAL.md", "RFC.md"].includes(base);
-    const isRoadmap = fm.type === "roadmap";
     const isReview = fm.type === "review";
-    if (!isPrd && !isRfc && !isRoadmap && !isReview) continue;
-    const kind = isPrd ? "prd" : isRoadmap ? "roadmap" : isReview ? "review" : "rfc";
+    if (!isPrd && !isRfc && !isReview) continue;
+    const kind = isPrd ? "prd" : isReview ? "review" : "rfc";
     const shippedMarker = isRfc && fs.existsSync(path.join(path.dirname(file), `${path.basename(file, ".md")}.shipped`));
     let status = shippedMarker ? "shipped" : fm.status || (isRfc ? "Draft" : "draft");
 
@@ -274,15 +271,11 @@ function collect(root) {
     const b = bucket(kind, status);
 
     // resume command: explicit frontmatter wins; else derive from the artifact path.
+    // An unapproved spec goes back to the skill that writes it, whatever its frontmatter says.
+    const target = isPrd ? relTo(root, path.dirname(file)) : relTo(root, file);
     let resume = fm.resume_cmd;
-    if (!resume) {
-      if (isRoadmap) resume = `/skilva -r ${fm.slug || path.basename(path.dirname(file))}`;
-      else if (isReview) resume = `/review ${relTo(root, file)}`;
-      else {
-        const target = isPrd ? relTo(root, path.dirname(file)) : relTo(root, file);
-        resume = `/build ${target}`;
-      }
-    }
+    if (b === "wip") resume = `/${isPrd ? "brief" : "propose"} ${target}`;
+    else if (!resume) resume = `/${isReview ? "review" : "build"} ${target}`;
     resume = currentCommand(resume);
     const nextCommand =
       isPrd && nextTaskId && /^\/build(?:\s|$)/.test(resume)
@@ -375,13 +368,18 @@ function saveLines(sv, n) {
   return [head, ...body];
 }
 
+function line(i) {
+  const waiting = i.bucket === "wip" ? " waiting for approval" : "";
+  return `${i.name} [${i.status}]${waiting}${i.progress ? " " + i.progress : ""} -> ${i.next_command}`;
+}
+
 // The numbered resume list: open saves first, newest first, then open specs
-// and reviews. Shared by the banner and the board.
+// and reviews, then drafts. Shared by the banner and the board.
 function resumeList() {
   const lines = [];
   let n = 0;
   for (const sv of saves) lines.push(...saveLines(sv, ++n));
-  for (const i of open) lines.push(`  ${++n}. ${i.name} [${i.status}]${i.progress ? " " + i.progress : ""} -> ${i.next_command}`);
+  for (const i of [...open, ...wip]) lines.push(`  ${++n}. ${line(i)}`);
   return lines;
 }
 
@@ -394,6 +392,8 @@ if (BANNER && saves.length) {
     "leave the saves open; only recall the pending save in one line at the end. If it asks for a saved action itself,",
     "run that save's resume command below, then do it. Otherwise:",
   );
+  if (lead && saves.length === 1)
+    lines.push('If it only asks to resume ("on reprend"), that is the yes to the single open save: name it and go on.');
   if (lead)
     lines.push(
       `Ask only "On reprend : ${lead.next} ?" (translated) and wait.`,
@@ -416,16 +416,17 @@ if (BANNER && saves.length) {
 }
 
 if (BANNER) {
-  if (open.length === 0 && trace.length === 0) process.exit(0);
+  if (open.length === 0 && wip.length === 0 && trace.length === 0) process.exit(0);
   const lines = [];
   if (open.length) {
     lines.push(`OPEN WORK (run ${harnessCommand("/next")} for detail):`);
-    for (const i of open.slice(0, 3)) {
-      lines.push(
-        `  - ${i.name} [${i.status}]${i.progress ? " " + i.progress : ""} -> ${i.next_command}`,
-      );
-    }
+    for (const i of open.slice(0, 3)) lines.push(`  - ${line(i)}`);
     if (open.length > 3) lines.push(`  (+${open.length - 3} more)`);
+  }
+  if (wip.length) {
+    lines.push("WAITING FOR APPROVAL (never build before the user's yes):");
+    for (const i of wip.slice(0, 3)) lines.push(`  - ${line(i)}`);
+    if (wip.length > 3) lines.push(`  (+${wip.length - 3} more)`);
   }
   if (trace.length) {
     lines.push("RECENT (from trace):");
@@ -466,11 +467,9 @@ if (open.length === 0 && wip.length === 0) {
     out.push("OPEN (ready to act):");
     out.push(open.map(row).join("\n"));
   }
-  if (wip.length && flags.has("--all")) {
-    out.push("\nIN AUTHORING:");
+  if (wip.length) {
+    out.push("\nWAITING FOR APPROVAL:");
     out.push(wip.map(row).join("\n"));
-  } else if (wip.length) {
-    out.push(`\n(${wip.length} in authoring; --all to show)`);
   }
   if (open.length && !lead) out.push(`\nNext: ${open[0].next_command}`);
 }

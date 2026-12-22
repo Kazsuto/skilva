@@ -37,26 +37,15 @@ class SkillContractTests(unittest.TestCase):
         self.assertNotIn("allowed-tools", fields)
         self.assertLessEqual(len("skilva"), 64)
 
-    def test_every_step_exists(self):
-        expected = [
-            *(SKILL_ROOT / "steps" / f"step-0{i}-{name}.md"
-              for i, name in enumerate((
-                  "init", "interview", "research", "plan", "render", "discuss"
-              ))),
-        ]
-        self.assertTrue(all(path.is_file() for path in expected))
-
-    def test_roadmap_schema_remains_six_numbered_sections(self):
-        plan = (SKILL_ROOT / "steps" / "step-03-plan.md").read_text()
-        self.assertEqual(plan.count("## 1."), 1)
-        for number in range(2, 7):
-            self.assertEqual(plan.count(f"## {number}."), 1)
-        self.assertNotIn("## 7.", plan)
-        self.assertIn("execution_trace: <single-line JSON array, optional>", plan)
+    def test_skilva_routes_to_every_other_skill(self):
+        _, body = frontmatter(SKILL_ROOT / "SKILL.md")
+        for path in (PLUGIN_ROOT / "skills").iterdir():
+            if path.name != "skilva":
+                self.assertIn(f"| `{path.name}` |", body)
 
 
 class SharedLineTests(unittest.TestCase):
-    SKILLS = ("skilva", "brief", "propose", "build")
+    SKILLS = ("brief", "propose", "build")
 
     def test_verify_external_facts_block_is_identical_everywhere(self):
         blocks = {}
@@ -109,7 +98,7 @@ class RendererTests(unittest.TestCase):
         renderer = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(renderer)
         with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "roadmap.md"
+            source = Path(directory) / "report.md"
             source.write_text("# Headless\n", encoding="utf-8")
             output = io.StringIO()
             errors = io.StringIO()
@@ -126,10 +115,10 @@ class RendererTests(unittest.TestCase):
 
     def test_renderer_inlines_vendor_scripts_without_network(self):
         with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "roadmap.md"
+            source = Path(directory) / "brief.md"
             fence = chr(96) * 3
             source.write_text(
-                "---\ntype: roadmap\nslug: smoke\nstatus: draft\n---\n\n"
+                "---\ntype: brief\nslug: smoke\nstatus: draft\n---\n\n"
                 "# Smoke\n\n## 1. Objective\n\nText.\n\n"
                 f"## 4. Mockup\n\n{fence}mermaid\ngraph TD\nA --> B\n{fence}\n",
                 encoding="utf-8",

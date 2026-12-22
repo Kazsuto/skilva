@@ -68,10 +68,10 @@ Only once the brief is `ready`:
 
 ## Skilva handoff
 
-When called by Skilva for an explicitly requested broader task, return the
-brief, its readiness and unresolved decisions to Skilva. Do not launch build
-yourself. Skilva may continue an authorized implementation once the brief is
-ready; a request for a brief alone never authorizes implementation.
+When the user asked Skilva for the whole path, return the brief, its readiness
+and the open decisions to it instead of a command: it goes on in this session
+once the brief is `ready`. A request for a brief alone never authorizes
+implementation. Never launch build yourself.
 
 ## Verify external facts
 

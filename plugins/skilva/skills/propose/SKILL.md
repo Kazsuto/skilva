@@ -103,10 +103,10 @@ directory.
 
 ## Skilva handoff
 
-When called by Skilva, return the proposal, its status and the unresolved
-decisions to Skilva. Do not launch build yourself. Explicit user acceptance
-remains required before Skilva can consume the proposal, even when the original
-request was to build the feature.
+When the user asked Skilva for the whole path, return the proposal, its status
+and the open decisions to it instead of a command: it goes on in this session
+once the proposal is `Accepted`. That still takes the user's explicit yes, even
+when the first request was to build the feature. Never launch build yourself.
 
 ## Verify external facts
 

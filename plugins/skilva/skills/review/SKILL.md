@@ -92,7 +92,9 @@ Write `docs/review/<YYYY-MM-DD>-<slug>/report.md` from
 references/report-template.md, in the conversation language, with `round: 1`:
 findings from most to least severe, then what is not logical and not already
 listed, and for each point the skill that fixes it. One checkbox per point so
-`next` sees what is left. Give the path.
+`next` sees what is left. Asking for a review is asking for this file, however
+small or solo the review: a point left only in the conversation is lost with it.
+Give the path.
 
 `reviewed:` is the state the readers read: the `HEAD` commit or, with
 uncommitted edits in scope, the hash printed by `git stash create`, which

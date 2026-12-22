@@ -1,5 +1,12 @@
 # Start or resume a spec
 
+## Another spec already running
+
+Outside a worktree, look for a checkout under `.worktrees/`, or an unfinished
+`trace.md` beside a different spec. If there is one, say so in one line and ask
+whether to run this spec with `-w`, in its own worktree and its own session.
+Follow the answer. When nothing else is running, never mention `-w`.
+
 ## Progress file
 
 Read the `trace.md` beside the spec when it exists, once: finished units,

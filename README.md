@@ -68,7 +68,7 @@ In Codex, replace `/skilva:` with `$`: `$skilva`, `$build`, `$review`.
 
 | Skill | What it does | What you get |
 | --- | --- | --- |
-| [`skilva`](plugins/skilva/skills/skilva/SKILL.md) | Picks the right skill for your request | The result you asked for, or a roadmap |
+| [`skilva`](plugins/skilva/skills/skilva/SKILL.md) | Picks the right skill, or carries the whole path from idea to reviewed code | The result you asked for |
 | [`brief`](plugins/skilva/skills/brief/SKILL.md) | Defines the need and the tasks | `docs/brief/` |
 | [`propose`](plugins/skilva/skills/propose/SKILL.md) | Settles a difficult technical choice | `docs/proposals/` |
 | [`build`](plugins/skilva/skills/build/SKILL.md) | Implements the work and checks that it runs | Code and commits |
@@ -78,7 +78,7 @@ In Codex, replace `/skilva:` with `$`: `$skilva`, `$build`, `$review`.
 | [`nap`](plugins/skilva/skills/nap/SKILL.md) | Saves, then resumes in a new session, or in this one with `--clear` | A fresh session at the same point |
 | [`websearch`](plugins/skilva/skills/websearch/SKILL.md) | Searches the web | An answer with its sources |
 
-The full path is `brief`, `propose`, `build`, then `review`. A small, clear request goes straight to `build`. A brief or a proposal waits for your approval before it is built.
+The full path is `brief`, `propose`, `build`, then `review`. A small, clear request goes straight to `build`. A brief or a proposal waits for your approval before it is built. Ask Skilva for the whole path and it goes on in the same session after each approval; otherwise each skill stops and gives you the next command.
 
 ## Good to know
 

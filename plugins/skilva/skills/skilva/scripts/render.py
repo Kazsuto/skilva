@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a roadmap markdown artifact to its deliverable HTML page.
+"""Render a brief, a proposal or a review report to an HTML page.
 
 Status banner, side TOC, inverted-pyramid typography, mermaid rendered
 client-side. The markdown is base64-embedded so accents, code fences and

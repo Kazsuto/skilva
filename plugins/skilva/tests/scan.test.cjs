@@ -61,6 +61,42 @@ test("maps command names written before the rename", () => {
   assert.equal(scan(tasks, "resume_cmd: /other docs/x\n").next_command, "/other docs/x");
 });
 
+test("a spec waiting for approval is always shown, with the skill that finishes it", (t) => {
+  const root = repo(t);
+  for (const [file, status] of [["docs/brief/demo/brief.md", "draft"], ["docs/proposals/0001-x/PROPOSAL.md", "Draft"]]) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), `---\nstatus: ${status}\nresume_cmd: /build x\n---\n`);
+  }
+  for (const flags of [[], ["--banner"]]) {
+    const out = run(root, scanner, "--claude-code", ...flags);
+    assert.match(out, /WAITING FOR APPROVAL/);
+    assert.match(out, /\/skilva:brief docs\/brief\/demo/);
+    assert.match(out, /\/skilva:propose docs\/proposals\/0001-x\/PROPOSAL\.md/);
+    assert.doesNotMatch(out, /build x/);
+  }
+  run(root, tracer, "save", "--done", "a", "--next", "b");
+  assert.match(run(root, scanner, "--banner", "--claude-code"), /\[draft\] waiting for approval -> \/skilva:brief/);
+});
+
+test("Codex gets $build, even from the hook it shares with Claude Code", (t) => {
+  const root = repo(t);
+  fs.mkdirSync(path.join(root, "docs/brief/demo"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs/brief/demo/brief.md"), "---\nstatus: ready\n---\n");
+  const env = { ...process.env, PLUGIN_ROOT: "x", CLAUDE_PLUGIN_ROOT: "x" };
+  const out = execFileSync(process.execPath, [scanner, "--banner", "--claude-code"], { cwd: root, env, encoding: "utf8" });
+  assert.match(out, /-> \$build docs\/brief\/demo/);
+  assert.match(out, /run \$next/);
+});
+
+test("a message that only asks to resume is the yes to a single open save", (t) => {
+  const root = repo(t);
+  run(root, tracer, "save", "--done", "a", "--next", "b");
+  assert.match(run(root, scanner, "--banner"), /only asks to resume/);
+  const date = JSON.parse(run(root, scanner, "--json")).saves[0].date;
+  run(root, tracer, "save", "--done", "c", "--next", "d", "--keep", date);
+  assert.doesNotMatch(run(root, scanner, "--banner"), /only asks to resume/);
+});
+
 test("reads artifacts saved with Windows line endings", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "skilva-next-"));
   const artifact = path.join(root, "docs/brief/demo");
