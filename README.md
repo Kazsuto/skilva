@@ -66,7 +66,6 @@ claude plugin update skilva@skilva
 
 ```bash
 codex plugin marketplace upgrade skilva
-codex plugin add skilva@skilva
 ```
 
 ### Uninstall
