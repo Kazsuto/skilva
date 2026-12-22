@@ -52,10 +52,6 @@ in the final report. A brief with an unanswered product question stays `draft`.
 
 Only once the brief is `ready`:
 
-- In a Git repository, offer once, in one line, to add the missing entries
-  among `docs/brief/**/trace.md` and `.worktrees/` to `.gitignore`: the brief
-  and its tasks are history worth committing, the trace and the worktrees are
-  not.
 - Report the paths, then the build command in the harness syntax
   (`/skilva:build docs/brief/<slug>` in Claude Code), to run in a new session
   so it starts from a clean context.

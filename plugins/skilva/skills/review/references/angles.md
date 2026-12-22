@@ -1,7 +1,7 @@
-# Reader briefs, one per angle
+# Reader instructions, one set per angle
 
-Each reader gets exactly one brief, the scope and the user's worry. A
-finding needs a file, a line and evidence from the code; an opinion without
+Each reader gets the instructions of one angle only, with what SKILL.md step 2
+lists. A finding needs a file, a line and evidence from the code; an opinion without
 evidence is not returned. When the scope is a diff, only what the diff
 introduces is returned; unchanged code is context. Empty results are valid.
 
@@ -15,7 +15,8 @@ contradicts the function's name or comment.
 
 Untrusted input reaching a shell, a query, a path, HTML or a deserializer
 unchecked; secrets in code or logs; missing authorization on a route or
-action; unsafe defaults; vulnerable dependency versions (verify online).
+action; unsafe defaults; dependency versions that look vulnerable (readers have
+no web access: the lead checks them online before reporting).
 
 ## simplicity
 
@@ -33,9 +34,9 @@ unbounded growth, loading far more than used. Only with a plausible cost.
 What is not logical: code that contradicts a brief, proposal or issue in
 scope, two modules that disagree on the same rule, a name that lies, a
 documented behaviour the code does not have, a feature half wired. The lead
-passes the planned work (briefs, proposals, open issues) in the brief.
+passes the planned work (briefs, proposals, open issues) with these lines.
 
 ## other
 
 A domain the user names (accessibility, i18n, tests, API design...). The
-lead writes a three-line brief for it in the same shape as above.
+lead writes three lines of instructions for it in the same shape as above.

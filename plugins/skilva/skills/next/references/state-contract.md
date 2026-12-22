@@ -1,23 +1,22 @@
 # State contract
 
-The frontmatter fields the brief/propose/build skills maintain so `next` can derive the open-work board. The artifact is the single source of truth; there is no separate ledger.
+The frontmatter fields the brief/propose/build skills maintain so `next` can derive the open-work board. The artifact is the single source of truth; there is no separate ledger. Written for whoever changes `scan.cjs` or those fields: no skill loads it.
 
 ## brief.md frontmatter
 
 | Field | Set by | Values |
 |-------|--------|--------|
-| `status` | brief (draft -> ready), build (-> shipped) | `draft`, `ready`, `in_progress`, `shipped`, `superseded` |
+| `status` | brief (draft -> ready), build (-> in_progress -> shipped), propose (-> superseded) | `draft`, `ready`, `in_progress`, `shipped`, `superseded` |
 | `next_action` | brief at finalize | one line: what shipping this does |
 | `resume_cmd` | brief at finalize | `/build docs/brief/<slug>` |
 | `shipped_at` | build on finish | ISO timestamp |
-| `proposal` | propose at finalize, when it designs this brief | path to the sibling `PROPOSAL.md` |
+| `proposal` | propose at finalize, when it designs this brief | path to its `PROPOSAL.md` |
 | `base` | brief at finalize (the branch checked out at that moment); build on its first run when missing | integration branch the work returns to, e.g. `pre-dev`, `main` |
 | `branch` | brief at finalize; build on its first run when missing | work branch, `feat/<slug>` by default |
-| `issues` | by hand, when GitHub issues track the tasks | `#6-#11`, or a comma-separated list |
 
 `tasks.md` checkbox counts (`- [ ]` vs `- [x]`) give progress.
 
-`base`, `branch` and `issues` are optional: a brief written before they
+`base` and `branch` are optional: a brief written before they
 existed still scans, ships and resumes. Build asks once for the missing
 `base` and `branch` on its first run and writes them; the board shows
 `branch -> base` only when both are present.
@@ -38,11 +37,12 @@ becomes wrong the moment a box is ticked.
 
 ## Detection
 
-An artifact is a brief when its frontmatter says `type: brief` (or the legacy
-`prd`) **or** the file is named `brief.md`; a proposal when `type` says so or
-the file is `PROPOSAL.md` / `RFC.md`. The filename is authoritative on its own,
-so an artifact written to this contract — which requires no `type` field — is
-always seen.
+An artifact is a brief when the file is named `brief.md`, **or** its frontmatter
+says `type: brief` (or the legacy `prd`) and carries a `status` (other tools
+write `type: brief` documents); a proposal when `type` says so or the file is
+`PROPOSAL.md` / `RFC.md`. The filename is authoritative on its own, so an
+artifact written to this contract — which requires no `type` field — is always
+seen.
 
 A brief whose HOW moved into a proposal is set `superseded` by propose at
 finalize: it leaves the board, and build has ONE target for the feature
@@ -55,7 +55,8 @@ instead of two.
 | `status` | propose (Draft -> Review -> Accepted) | `Draft`, `Review`, `Accepted`, `Rejected` |
 | `next_action` | propose at finalize | one line |
 | `resume_cmd` | propose at finalize | `/build <path>/PROPOSAL.md` |
-| `source_brief` | propose at init, when a sibling brief exists | `docs/brief/<slug>/` |
+| `source_brief` | propose at init, when a brief exists | `docs/brief/<slug>/` |
+| `base`, `branch` | propose at finalize, in a Git repository; build when missing | as in `brief.md` |
 
 Once accepted, PROPOSAL.md is immutable: build never edits it, task boxes included. On finish it writes a sibling `PROPOSAL.shipped` marker, which the scanner reads as shipped. A legacy `status: shipped` still counts.
 

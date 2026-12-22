@@ -1,7 +1,7 @@
 ---
 name: propose
 description: Compares technical solutions and writes a design proposal, never the code. Use when an architecture, data model, library, migration or integration is undecided, or when the user says "fais une proposition", "compare les solutions" or "write an RFC".
-argument-hint: "<question or brief> [--short|--full] [--auto] [--scope path] [--out dir] [--html]"
+argument-hint: "<question or brief> [-a] [--short|--full] [--scope path] [--out dir] [--html]"
 ---
 
 # Propose
@@ -27,7 +27,8 @@ choice that rests on nothing external needs no lookup.
 
 Pick the smallest format that carries the decision, without asking: `short` for
 one bounded reversible choice, `standard` for a change inside one system,
-`full` for a design that crosses systems, teams or versions.
+`full` for a design that crosses systems, teams or versions. `--short` or
+`--full` sets the format instead.
 
 ## Interview
 
@@ -39,8 +40,8 @@ questions, use the runtime's question form when there is one, and give a
 recommended answer with each. Then end the turn and write no file until the
 answers arrive. Before drafting, the user has chosen the base solution.
 
-With `--auto`, skip the interview: take the recommended answers, record each
-one as an assumption, and ask only about a blocking decision. `--auto` grants
+With `-a`, skip the interview: take the recommended answers, record each
+one as an assumption, and ask only about a blocking decision. `-a` grants
 no external permission and never accepts the proposal.
 
 ## Write
@@ -64,7 +65,7 @@ the next free number, with `status: Draft`.
 ## Review
 
 Reread the draft yourself and apply the corrections to the text. An independent
-review needs the user's consent, even with `--auto`: give the reviewer one
+review needs the user's consent, even with `-a`: give the reviewer one
 bounded question (missing requirements, realism of the tasks, security or
 performance), keep only supported findings, and accept an empty result. On a
 blocking finding, let the user choose: revise, accept the risk in writing, or
@@ -119,6 +120,6 @@ repository or the request need no search.
 
 ## Execution policy
 
-Work solo. Ask before any subagent or reviewer, even with `--auto`, and explain
+Work solo. Ask before any subagent or reviewer, even with `-a`, and explain
 its scope and benefit first. User stops and scope changes override pending
 steps.

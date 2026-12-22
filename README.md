@@ -15,6 +15,7 @@ Nine skills for Claude Code and Codex that take a project from idea to reviewed 
 | Tool | Needed for | Without it |
 | --- | --- | --- |
 | [Node.js](https://nodejs.org) 22.13 or later, and Git | Activity tracking, `save`, `next` and `nap` | Required |
+| [Python](https://www.python.org) 3 | The HTML page of a brief, proposal or review (`--html`), and the tests | Everything stays in Markdown |
 | [Exa](https://exa.ai/docs/get-started/exa-mcp), a search engine built for AI | `websearch`, and the other skills when they check a fact online | Your agent's built-in search takes over, with fewer filters and no research agent |
 | [Context7](https://context7.com), up-to-date library documentation | `propose` and `websearch`, to read the docs of a library or framework | `websearch` looks for the docs instead |
 

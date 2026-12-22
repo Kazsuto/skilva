@@ -72,20 +72,27 @@ green, before the next one: explicit paths, Conventional Commits, no unrelated
 change, no signature. Then push it on the work branch; running build is the
 authorization for that push, and a refused push is reported, not forced.
 
-Never commit on `base`, unless the spec's `branch` is `base` itself or a clear
+`base` is the spec's `base`, or the repository's default branch without a spec.
+Never commit on it, unless the spec's `branch` is `base` itself or a clear
 request comes from a project whose rules work directly on it. There, push only
-when the user or the project instructions ask for it. `--no-push` keeps commits
-local, `--no-commit` turns both off. Project rules on commits and pushes win.
+when the user or the project instructions ask for it. Any other clear request
+met on `base` stays uncommitted: say so and let the user choose between a commit
+there and a work branch. `--no-push` keeps commits local, `--no-commit` turns
+both off. Project rules on commits and pushes win.
 
 ## Finish
 
 For a spec, load [steps/finish.md](steps/finish.md) when a task closes, when
 the scope is complete, and when the user reports a merge.
 
+When the work comes from a review report, tick each point delivered in it, with
+`Fixed: <commit or proof>` at the end of its line, so `next` stops offering it.
+
 Report, in this order: the result, the exact proof, what is missing or
 limited, where to see it running, and the next command as the last line.
 
-`-a` skips redundant questions, never a safety or delegation approval. `-r`
+`-a` takes the recommended answer instead of asking, never for a safety,
+delegation, publication or pull request approval. `-r`
 resumes a spec from its progress file. `--tasks T01,T02` limits the run to
 those tasks and their finished dependencies.
 

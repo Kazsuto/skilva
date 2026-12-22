@@ -1,5 +1,8 @@
 # save ledger format
 
+Written for whoever changes `trace.cjs`, `ledger.cjs` or `scan.cjs`: no skill
+loads it.
+
 ## Location
 
 `<project_root>/.claude/trace.md` - one per project. The hook also keeps
@@ -16,14 +19,14 @@ One line per work block, newest at the bottom:
 - [<context>] <iso-date> | done: <what> | files: <paths> | status: <s>
 ```
 
-- `context` - `brief:<slug>` | `proposal:<NNNN>` | `<top-dir>` | `chat`. Inferred from
+- `context` - `brief:<slug>` | `proposal:<NNNN>` | `<top-dir>` | `chat` | `git` (older commits folded). Inferred from
   the changed paths (a change under `docs/brief/<slug>/` -> `brief:<slug>`, etc.).
 - `what` - mechanical entries say `edited N files`; manual entries carry the
   intent the user gave, optionally prefixed with a stable id (`1.2`, `T03`).
 - `files` - comma-separated paths, truncated with `+N more` past 8.
 - `status` - `wip` | `in_progress` | `shipped`. The mechanical hook always writes
   `wip` (it cannot know intent). `shipped` is a claim of verified-done and only
-  comes from a manual `/save done ... --status shipped`.
+  comes from a manual `save done ... --status shipped`.
 
 ## Mechanical vs intent
 
@@ -37,7 +40,7 @@ in the same turn never shows in the working tree. The first fire only records
 The upgrade path (not built): a Stop hook that returns
 `hookSpecificOutput.additionalContext` asking the model to write the entry,
 capturing the *why* at the cost of tokens on every work-turn. Until then, the
-*why* comes from `/save done`.
+*why* comes from `save done`.
 
 Known ceiling: re-editing the same file across turns without changing its git
 status code is not re-logged (the delta is empty). And a non-git project is not
@@ -50,12 +53,12 @@ the brief folder): a **per-run resume ledger**, the single source of truth to
 resume one build execution. This project-level `.claude/trace.md` is a different
 thing: a **cross-session activity log** spanning every context, not tied to one
 artifact. They share a name and a spirit (markdown, append, honest progress) but
-not a scope. Kept separate on purpose; `next` reads both - the artifact statuses
-for the board, this ledger for "what moved lately".
+not a scope. Kept separate on purpose: `next` reads this ledger and the artifact
+statuses, never a build `trace.md`.
 
 ## Saves
 
-`/save` at the end of a session appends a save block, written by
+`save` at the end of a session appends a save block, written by
 `trace.cjs save`:
 
 ```

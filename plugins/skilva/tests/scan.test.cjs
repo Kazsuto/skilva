@@ -221,6 +221,60 @@ test("a save drops history older than 30 days, never an open save or a shipped l
   assert.equal(text.match(/^### save /gm).length, 4);
 });
 
+test("a committed .trace-state never reaches a shell or git's options", (t) => {
+  const root = repo(t);
+  fs.mkdirSync(path.join(root, ".claude"));
+  for (const head of ["HEAD & echo pwned> pwned.txt & rem ", "HEAD; echo pwned > pwned.txt #", "--output=pwned.txt"]) {
+    fs.writeFileSync(path.join(root, ".claude/.trace-state"), JSON.stringify({ files: {}, head }));
+    run(root, tracer, "--hook");
+    assert.equal(fs.existsSync(path.join(root, "pwned.txt")), false, head);
+  }
+});
+
+test("a save whose date is not a date never reaches the command the banner asks to run", (t) => {
+  const root = repo(t);
+  fs.mkdirSync(path.join(root, ".claude"));
+  fs.writeFileSync(path.join(root, ".claude/trace.md"), "### save $(echo${IFS}x) | branch main | status: open\n- next: b\n");
+  assert.equal(run(root, scanner, "--banner"), "");
+});
+
+test("the hook still logs when git status is larger than 1 MB", (t) => {
+  const root = repo(t);
+  run(root, tracer, "--hook");
+  // Index entries with no file on disk: a long status without writing thousands of files.
+  const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: root, input: "", encoding: "utf8" }).trim();
+  const dir = `${"a".repeat(200)}/${"b".repeat(200)}`;
+  const entries = Array.from({ length: 3000 }, (_, i) => `100644 ${blob}\t${dir}/${i}\n`).join("");
+  execFileSync("git", ["update-index", "--index-info"], { cwd: root, input: entries });
+  run(root, tracer, "--hook");
+  assert.match(fs.readFileSync(path.join(root, ".claude/trace.md"), "utf8"), /done: edited 3000 files/);
+});
+
+test("a brief with a BOM is seen, another tool's `type: brief` without status is not", (t) => {
+  const root = repo(t);
+  fs.mkdirSync(path.join(root, "docs/brief/demo"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs/brief/demo/brief.md"), "\ufeff---\ntitle: Demo\nstatus: ready\n---\n");
+  fs.writeFileSync(path.join(root, "docs/cadrage.md"), "---\ntype: brief\nclient: x\n---\n");
+  const out = JSON.parse(run(root, scanner, "--json"));
+  assert.deepEqual([...out.open, ...out.wip].map((i) => i.name), ["Demo"]);
+});
+
+test("the hook keeps accented names and names the brief of a new folder", (t) => {
+  const root = repo(t);
+  run(root, tracer, "--hook");
+  fs.mkdirSync(path.join(root, "docs/brief/demo"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs/brief/demo/idée.md"), "x");
+  run(root, tracer, "--hook");
+  assert.match(fs.readFileSync(path.join(root, ".claude/trace.md"), "utf8"), /- \[brief:demo\] .*files: docs\/brief\/demo\/idée\.md /);
+});
+
+test("reads the fields of a save rewritten with Windows line endings", (t) => {
+  const root = repo(t);
+  fs.mkdirSync(path.join(root, ".claude"));
+  fs.writeFileSync(path.join(root, ".claude/trace.md"), "### save 2026-01-01T00:00:00Z | branch main | status: open\r\n- next: T02\r\n");
+  assert.equal(JSON.parse(run(root, tracer, "saves"))[0].next, "T02");
+});
+
 test("refuses a save that would drop a field, and leaves the open one alone", (t) => {
   const root = repo(t);
   run(root, tracer, "save", "--done", "a", "--next", "b");

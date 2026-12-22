@@ -7,7 +7,9 @@ argument-hint: "[--all] [feature]"
 # Next
 
 Run scripts/scan.cjs inside the intended repository, any folder of it.
---json is for tooling; --all includes completed work. In Claude Code pass
+--json is for tooling; --all includes completed work. A feature name is not a
+script argument (the script reads it as a folder): run the scan, then answer
+about that feature. In Claude Code pass
 --claude-code, so commands come out callable (`/skilva:build`). The scanner
 recognizes shipped markers as terminal.
 
@@ -58,8 +60,7 @@ the next step; a status-only request stops here. Never reopen shipped work.
 
 ## Execution policy
 
-Work solo. Ask before any subagent or reviewer, even in auto mode. Explain
-the independent scope and expected benefit first. No hidden advisor, nested
-delegation, model retuning, repeated successful checks, or progress spam.
-Use existing context before asking questions. Stop when the requested result
-is delivered. User stops and scope changes override pending steps.
+Work solo. Ask before any subagent or reviewer, even in auto mode, and explain
+its scope and benefit first. Use existing context before asking questions. Stop
+when the requested result is delivered. User stops and scope changes override
+pending steps.

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Open-work scanner: the single source of truth for "what's left and how to resume it".
-// Reads prd/rfc artifacts' frontmatter (the ground truth) + tasks.md checkboxes, classifies
-// open vs terminal, ranks, and emits the next command. Shared by the /next skill (full board)
+// Reads the frontmatter of briefs, proposals and review reports (the ground truth) + checkboxes, classifies
+// open vs terminal, ranks, and emits the next command. Shared by the `next` skill (full board)
 // and the SessionStart hook (--banner). Zero dependencies.
 
 const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
+const { SAVE_FIELDS, parseSaves } = require("../../save/scripts/ledger.cjs");
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
@@ -69,7 +70,8 @@ function walk(dir, out) {
 }
 
 // Minimal frontmatter reader: the leading --- fenced block, flat key: value pairs.
-function frontmatter(text) {
+function frontmatter(raw) {
+  const text = raw.replace(/^\ufeff/, ""); // some Windows editors add a BOM
   if (!text.startsWith("---")) return null;
   const end = text.indexOf("\n---", 3);
   if (end === -1) return null;
@@ -148,11 +150,7 @@ function readTrace(root) {
   return out;
 }
 
-// End-of-session saves written by `/save` (format: save references/format.md).
-const SAVE_HEADER = /^### save (\S+) \| branch (.*?) \| status: (\w+)\s*$/;
-const SAVE_FIELDS = ["done", "left", "next", "remember", "planned"];
-
-// Every save, newest first.
+// Every end-of-session save, newest first.
 function readSaves(root) {
   let text;
   try {
@@ -160,20 +158,9 @@ function readSaves(root) {
   } catch {
     return [];
   }
-  const saves = [];
-  let cur = null;
-  for (const line of text.split(/\r?\n/)) {
-    const h = line.match(SAVE_HEADER);
-    if (h) {
-      cur = { date: h[1], branch: h[2], status: h[3], repo: path.basename(root), root };
-      saves.push(cur);
-      continue;
-    }
-    const f = cur && line.match(/^- (\w+): (.*)$/);
-    if (f && SAVE_FIELDS.includes(f[1])) cur[f[1]] = f[2];
-    else if (line.startsWith("#")) cur = null;
-  }
-  return saves.reverse();
+  return parseSaves(text)
+    .map((s) => ({ ...s, repo: path.basename(root), root }))
+    .reverse();
 }
 
 // Marks a save as taken up once the user picked it, so it is not offered again.
@@ -236,8 +223,9 @@ function collect(root) {
     // New vocabulary (brief / propose) with legacy acceptance (prd / rfc).
     // Filename is authoritative alongside `type`: state-contract.md never
     // required a `type` field, so a brief written to spec must still be seen.
+    // `type` alone needs a status: other tools write `type: brief` documents.
     const base = path.basename(file);
-    const isPrd = fm.type === "brief" || fm.type === "prd" || base === "brief.md";
+    const isPrd = base === "brief.md" || (["brief", "prd"].includes(fm.type) && Boolean(fm.status));
     const isRfc =
       fm.type === "propose" ||
       fm.type === "rfc" ||
@@ -436,9 +424,10 @@ if (BANNER) {
   process.exit(0);
 }
 
-// default: the full board for /next.
+// default: the full board for `next`.
+const TAGS = { prd: "BRIEF", rfc: "PROPOSAL", review: "REVIEW" };
 function row(i) {
-  const tag = i.kind.toUpperCase();
+  const tag = TAGS[i.kind];
   const prog = i.progress ? `  ${i.progress}` : "";
   const stale = i.traceShipped ? "  (trace: shipped - board may be stale)" : "";
   const nextTask = i.next_task ? `\n      next task: ${i.next_task}` : "";
@@ -459,8 +448,8 @@ for (const s of lastResumed)
 if (open.length === 0 && wip.length === 0) {
   out.push(
     trace.length
-      ? "No open brief/propose work. Recent activity below (from trace)."
-      : `No open brief/propose work found.${lastResumed.length ? "" : " Nothing to resume."}`,
+      ? "No open brief or proposal. Recent activity below (from trace)."
+      : `No open brief or proposal found.${lastResumed.length ? "" : " Nothing to resume."}`,
   );
 } else {
   if (open.length) {

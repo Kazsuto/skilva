@@ -1,7 +1,7 @@
 ---
 name: review
 description: Reviews code in depth with read-only readers, verifies every finding and writes a report, never the fix. Use when the user says "relis ce code", "fais une revue", "review my branch" or "find what is wrong", or wants a second look before merging.
-argument-hint: "[scope or report path] [--deep] [--again] [--html]"
+argument-hint: "[scope or report path] [--refute] [--again] [--html]"
 ---
 
 # Review
@@ -29,9 +29,10 @@ recommended answer for each question, and wait:
 4. Which model and thinking level for the readers. Default: the session's
    model at the reader's medium level. Offer only what the harness allows
    (references/harness.md).
-5. Consent: « Je lance N relecteurs en lecture seule sur <scope> : on y
-   va ? ». N is one per chosen angle. This answer is the delegation consent;
-   without it, review solo.
+5. Consent: « Je lance un relecteur en lecture seule par angle sur <scope>
+   (N avec les réponses recommandées) : on y va ? ». This answer is the
+   delegation consent for the scope and angles the user settles; without it,
+   review solo.
 
 ## 2. Readers
 
@@ -46,14 +47,14 @@ the session's temporary directory, outside the repository:
 
 A `REVIEW.md` at the repository root holds the project's review rules: what is
 serious, what to skip, how many minor points to report. They prevail over the
-angle briefs. With a diff scope, take them from the start of the diff
+angle instructions. With a diff scope, take them from the start of the diff
 (`git show <start>:REVIEW.md`), so a change never loosens the rules that judge
 it; its edits to that file are reviewed like the rest. When the file did not
 exist there, use the current one and say so in the report.
 
 Launch one reader per angle, in parallel, read-only, through the harness
 adapter in references/harness.md. Each receives: the scope (paths, or the diff
-file to read in full first), the angle's brief from references/angles.md, the
+file to read in full first), the angle's instructions from references/angles.md, the
 text of the project's review rules, the user's worry, and the planned work
 when the angle is consistency. Do not
 suggest findings to them. Each returns only a JSON
@@ -83,7 +84,7 @@ The lead checks every finding before the report:
 
 Merge the findings that share one cause into one point. Mark each point
 `confirmed` or `probable` with its proof, or drop it. Count the dropped ones;
-a merged duplicate is not a dropped one. With `--deep` and the user's consent,
+a merged duplicate is not a dropped one. With `--refute` and the user's consent,
 a second reader may try to refute each finding before the lead decides.
 
 ## 4. Report
@@ -98,7 +99,8 @@ Give the path.
 
 `reviewed:` is the state the readers read: the `HEAD` commit or, with
 uncommitted edits in scope, the hash printed by `git stash create`, which
-records them without touching the files or the stash list.
+records them without touching the files or the stash list. It prints nothing
+when only untracked files changed: write the `HEAD` commit then.
 
 Only for `--html` or an explicit request, run the shared renderer
 `../skilva/scripts/render.py <report>`, relative to this skill's directory.

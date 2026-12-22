@@ -2,8 +2,8 @@
 
 ## Another spec already running
 
-Outside a worktree, look for a checkout under `.worktrees/`, or an unfinished
-`trace.md` beside a different spec. If there is one, say so in one line and ask
+Outside a worktree, look for a checkout under `.worktrees/`, or a `trace.md`
+with `final_status: in_progress` beside a different, unshipped spec. If there is one, say so in one line and ask
 whether to run this spec with `-w`, in its own worktree and its own session.
 Follow the answer. When nothing else is running, never mention `-w`.
 
@@ -16,6 +16,8 @@ Do not redo a finished unit. If a command is still running, recover its job.
 Create it from [../templates/trace.md](../templates/trace.md) only when the
 work will span several sessions. It is a short ledger: one row per unit, and
 only what the next session needs. The boxes of `tasks.md` stay the progress.
+It is never committed: unless Git already ignores it, write a `.gitignore`
+beside it holding `trace.md`, committed with the spec.
 
 When you start a brief, set `status: in_progress` in its frontmatter so `next`
 shows it as current.
@@ -27,9 +29,15 @@ Read `base` and `branch` from the frontmatter. Missing, ask once in one line
 to `base` when the project works directly on it) and write both.
 
 - `branch` equals `base`: stay on it. No work branch and no PR.
-- Otherwise `git fetch origin`, then `git switch -c <branch> origin/<base>`.
-  When `<branch>` exists, switch to it, and rebase it on `origin/<base>` only
-  when it is behind. Graphite repositories use `gt create`.
+- Otherwise `git fetch origin` when that remote exists. `<start>` is
+  `origin/<base>`, or the local `<base>` when it is ahead of it or there is no
+  remote. When each has commits the other lacks, say so and ask which.
+- New branch: `git switch --no-track -c <branch> <start>`, so no push ever aims
+  at `base`; push it with `git push -u origin <branch>`. Graphite repositories
+  use `gt create`.
+- Existing `<branch>`: switch to it. Only when it is behind `<start>`, bring it
+  up to date: rebase a branch never pushed, merge `<start>` into a pushed one,
+  so the next push needs no force.
 
 Before any switch, commit the in-scope work; an uncommitted spec simply follows
 the switch. Changes that belong to something else stay untouched and are

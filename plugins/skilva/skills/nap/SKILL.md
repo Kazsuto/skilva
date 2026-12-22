@@ -57,9 +57,11 @@ in the conversation language and the resume command as the last line:
 2. If background work is still running, say what: clearing would stop it. End
    as in 4, without clearing.
 3. When `mcp__ccd_session_mgmt__clear_session` exists, say that the session
-   clears itself and give the resume command, then call it with `session_id`
-   "self" as the last tool call.
+   clears itself and that afterwards « on reprend », or `/skilva:next resume`
+   (`$skilva:next resume` in Codex), resumes the work (the clear erases this
+   message, so lead with the words easy to remember), then call it with
+   `session_id` "self" as the last tool call.
 4. If it is missing or refuses, end with « Tu peux /clear. » in the
    conversation language, then the resume command as the last line.
 
-Nothing can restart a cleared session by itself: the user sends the command.
+Nothing can restart a cleared session by itself: the user sends a message.

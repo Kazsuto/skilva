@@ -34,7 +34,8 @@ answer, name the shortest path and stop without changing anything.
 2. Invoke it with the harness's skill tool, or read its whole `SKILL.md` when
    there is none. Give it the goal, the limits, the decisions made and the
    files already produced, so that it asks nothing twice.
-3. When it ends, look at what remains. Never redo finished work.
+3. When it ends, look at what remains. Never redo finished work. A review point
+   the skill delivered gets ticked in its report, with `Fixed: <commit or path>`.
    - The user asked for the whole path: go on in this session, one skill at a
      time, stopping at each approval.
    - Otherwise stop, and give the command of the next useful skill, to run in a
@@ -42,8 +43,9 @@ answer, name the shortest path and stop without changing anything.
      request: run them here.
 
 A request for the whole path is never the approval of a brief or a proposal,
-nor consent to agents, a push, a publication or an installation. Never add
-`--deep` or another option that stands for consent yourself.
+nor consent to agents, a publication or an installation. The only push it covers
+is the one `build` makes of its work branch, under build's and the project's
+rules. Never add `--deep` or another option that stands for consent yourself.
 
 If the skill you need is missing, say so before anything else. Offer to install
 it or to do the work without it, and never claim to have used it.

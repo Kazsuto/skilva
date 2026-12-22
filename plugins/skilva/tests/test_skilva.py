@@ -113,6 +113,26 @@ class RendererTests(unittest.TestCase):
         opened_uri = browser_open.call_args.args[0]
         self.assertTrue(opened_uri.startswith("file://"))
 
+    def test_renderer_escapes_metadata_and_blocks_foreign_scripts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "report.md"
+            source.write_text(
+                "\ufeff---\ntype: review\ntitle: </title><b>x\nauthor: <img src=x onerror=a()>\n---\n\n# R\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, str(RENDERER), str(source), "--no-open"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            output = Path(result.stdout.strip()).read_text(encoding="utf-8")
+
+        self.assertIn("<title>&lt;/title&gt;&lt;b&gt;x</title>", output)
+        self.assertNotIn("<img src=x", output)
+        self.assertRegex(output, r"script-src 'nonce-[\w-]{20,}'")
+        self.assertNotIn('class="pill', output.split("</head>")[1].split("<script")[0])
+
     def test_renderer_inlines_vendor_scripts_without_network(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "brief.md"

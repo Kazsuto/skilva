@@ -11,26 +11,30 @@
 
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
+const { SAVE_FIELDS, SAVE_HEADER, parseSaves } = require("./ledger.cjs");
+
+// No shell: some arguments come from files a cloned repository can ship.
+// quotepath off keeps accented file names readable.
+function git(args, cwd) {
+  try {
+    return execFileSync("git", ["-c", "core.quotepath=false", ...args], {
+      cwd,
+      stdio: ["ignore", "pipe", "ignore"],
+      // The 1 MB default drops everything, silently, when -uall lists thousands of files.
+      maxBuffer: 64 * 1024 * 1024,
+    }).toString();
+  } catch {
+    return null;
+  }
+}
 
 // Resolve the project root, not the launch directory: a command run from
 // inside a git submodule must still land the ledger in the superproject,
 // never inside the submodule (which then shows as a dirty submodule pointer).
 function resolveRoot() {
-  const tryGit = (args) => {
-    try {
-      return execSync(`git ${args}`, { cwd: process.cwd(), stdio: ["ignore", "pipe", "ignore"] })
-        .toString()
-        .trim();
-    } catch {
-      return "";
-    }
-  };
-  return (
-    tryGit("rev-parse --show-superproject-working-tree") ||
-    tryGit("rev-parse --show-toplevel") ||
-    process.cwd()
-  );
+  const root = (show) => (git(["rev-parse", show], process.cwd()) || "").trim();
+  return root("--show-superproject-working-tree") || root("--show-toplevel") || process.cwd();
 }
 
 const ROOT = resolveRoot();
@@ -47,15 +51,9 @@ const KEEP_DAYS = 30;
 // leading space of the first line and shift its path. Entries under .claude/
 // are dropped so the ledger's own writes never re-trigger the hook (no self-loop).
 function porcelain() {
-  let raw;
-  try {
-    raw = execSync("git status --porcelain", {
-      cwd: ROOT,
-      stdio: ["ignore", "pipe", "ignore"],
-    }).toString();
-  } catch {
-    return null; // not a git repo
-  }
+  // -uall: a new folder lists its files, so the context can name the brief.
+  const raw = git(["status", "--porcelain", "-uall"], ROOT);
+  if (raw === null) return null; // not a git repo
   const map = {};
   for (const line of raw.split("\n")) {
     if (!line.trim()) continue;
@@ -110,7 +108,7 @@ function ensureLedger() {
   if (!fs.existsSync(TRACE_FILE)) {
     fs.writeFileSync(
       TRACE_FILE,
-      "# Trace\n\nProject progress ledger. Written automatically by the Stop hook and by `/save`.\nNewest entries at the bottom. `next` reads this to show what moved.\n\n",
+      "# Trace\n\nProject progress ledger. Written automatically by the Stop hook and by `save`.\nNewest entries at the bottom. `next` reads this to show what moved.\n\n",
     );
   }
 }
@@ -124,19 +122,12 @@ function appendEntry({ context, what, files, status }) {
 
 // ---- modes ----
 
-function git(args) {
-  try {
-    return execSync(`git ${args}`, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString();
-  } catch {
-    return null;
-  }
-}
-
 // Commits made since the last fire. A file edited then committed in the same
 // turn never shows in porcelain, so without this, per-unit commits leave no trace.
 function commitsSince(sha) {
-  if (!sha) return [];
-  const raw = git(`log --reverse --format=%x1e%h%x09%s --name-only ${sha}..HEAD`);
+  // Read from .trace-state, which may be hostile: a commit hash and nothing else.
+  if (!/^[0-9a-f]{7,64}$/i.test(sha || "")) return [];
+  const raw = git(["log", "--reverse", "--format=%x1e%h%x09%s", "--name-only", `${sha}..HEAD`], ROOT);
   if (!raw) return [];
   return raw
     .split("\x1e")
@@ -160,7 +151,7 @@ function runHook() {
   if (cur === null) process.exit(0); // not a git repo: nothing to observe
   const state = loadState();
   const prev = state.files || {};
-  const head = (git("rev-parse HEAD") || "").trim() || null;
+  const head = (git(["rev-parse", "HEAD"], ROOT) || "").trim() || null;
 
   // delta = paths that are newly dirty or whose status changed since last fire.
   // ponytail: re-edits that leave the porcelain code identical are not re-logged;
@@ -193,7 +184,7 @@ function runRead(n) {
   try {
     text = fs.readFileSync(TRACE_FILE, "utf8");
   } catch {
-    process.stdout.write("No trace yet. Work a turn or run `/save done <what>`.\n");
+    process.stdout.write("No trace yet. Work a turn or run `save done <what>`.\n");
     process.exit(0);
   }
   const entries = text.split("\n").filter((l) => l.startsWith("- ["));
@@ -229,38 +220,18 @@ function runDone(rest) {
   process.exit(0);
 }
 
-// ---- saves: what /save leaves for the next session ----
-
-const SAVE_FIELDS = ["done", "left", "next", "remember", "planned"];
-const SAVE_HEADER = /^### save (\S+) \| branch (.*?) \| status: (\w+)\s*$/;
+// ---- saves: what `save` leaves for the next session ----
 
 // The ledger is private to this machine. .git/info/exclude is local and never
 // shared, so the project's .gitignore stays untouched.
 function keepPrivate() {
   // --no-index: a ledger already tracked must not add these lines on every turn.
-  if (git("check-ignore -q --no-index .claude/trace.md") !== null) return;
-  const rel = (git("rev-parse --git-path info/exclude") || "").trim();
+  if (git(["check-ignore", "-q", "--no-index", ".claude/trace.md"], ROOT) !== null) return;
+  const rel = (git(["rev-parse", "--git-path", "info/exclude"], ROOT) || "").trim();
   if (!rel) return;
   const file = path.resolve(ROOT, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.appendFileSync(file, "\n.claude/trace.md\n.claude/.trace-state\n");
-}
-
-function parseSaves(text) {
-  const saves = [];
-  let cur = null;
-  for (const line of text.split("\n")) {
-    const h = line.match(SAVE_HEADER);
-    if (h) {
-      cur = { date: h[1], branch: h[2], status: h[3] };
-      saves.push(cur);
-      continue;
-    }
-    const f = cur && line.match(/^- (\w+): (.*)$/);
-    if (f && SAVE_FIELDS.includes(f[1])) cur[f[1]] = f[2];
-    else if (line.startsWith("#")) cur = null;
-  }
-  return saves;
 }
 
 // Drops activity lines and closed saves older than KEEP_DAYS. Open saves,
@@ -301,7 +272,7 @@ function runSave(rest) {
     process.exit(1);
   }
   ensureLedger();
-  const branch = (git("branch --show-current") || "").trim() || "-";
+  const branch = (git(["branch", "--show-current"], ROOT) || "").trim() || "-";
   const ledger = fs.readFileSync(TRACE_FILE, "utf8");
   // --keep <date,date>: open saves about other work, left for next to offer.
   const keep = new Set((fields.keep || "").split(",").map((d) => d.trim()).filter(Boolean));

@@ -9,7 +9,9 @@ Usage: render.py <artifact.md> [--no-open]
 """
 
 import base64
+import html
 import re
+import secrets
 import sys
 import webbrowser
 import tempfile
@@ -27,11 +29,13 @@ TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only the three scripts below run: a document quoting hostile HTML stays inert. -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'nonce-__NONCE__' 'unsafe-eval'">
 <title>__TITLE__</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<script>__MARKED__</script>
-<script>__MERMAID__</script>
+<script nonce="__NONCE__">__MARKED__</script>
+<script nonce="__NONCE__">__MERMAID__</script>
 <style>
 :root {
   --ground:#f6f6f4; --sheet:#fff; --sunk:#ededea; --ink:#17191d;
@@ -120,9 +124,8 @@ body { margin:0; background:var(--ground); color:var(--ink);
     <div id="content"></div>
   </article>
 </div>
-<script>
+<script nonce="__NONCE__">
 const raw = decodeURIComponent(escape(atob("__B64__")));
-marked.use({ mangle:false, headerIds:false });
 const dark = matchMedia("(prefers-color-scheme: dark)").matches;
 mermaid.initialize({ startOnLoad:false, theme: dark ? "dark" : "neutral" });
 
@@ -183,10 +186,13 @@ def parse_frontmatter(text):
 
 
 def banner(meta):
-    status = meta.get("status", "Draft")
-    tone = STATUS_TONES.get(status.lower(), "neutral")
-    parts = ['<span class="pill %s">%s</span>' % (tone, status)]
-    ident = meta.get("proposal_id") or meta.get("rfc_id") or meta.get("brief_id")
+    meta = {key: html.escape(value) for key, value in meta.items()}
+    parts = []
+    status = meta.get("status")  # a review report has none
+    if status:
+        tone = STATUS_TONES.get(status.lower(), "neutral")
+        parts.append('<span class="pill %s">%s</span>' % (tone, status))
+    ident = meta.get("proposal_id")
     if ident and meta.get("slug"):
         parts.append("<span>%s · %s</span>" % (ident, meta["slug"]))
     elif ident:
@@ -205,7 +211,7 @@ def main():
     if not args:
         sys.exit("usage: render.py <artifact.md> [--no-open]")
     src = Path(args[0])
-    text = src.read_text(encoding="utf-8")
+    text = src.read_text(encoding="utf-8-sig")
     meta, body = parse_frontmatter(text)
 
     m = re.search(r"^#\s+(.+)$", body, re.M)
@@ -216,7 +222,8 @@ def main():
     mermaid = re.sub(r"</script", r"<\\/script", mermaid, flags=re.I)
     page = (
         TEMPLATE
-        .replace("__TITLE__", title)
+        .replace("__NONCE__", secrets.token_urlsafe(16))
+        .replace("__TITLE__", html.escape(title))
         .replace("__BANNER__", banner(meta))
         .replace("__MARKED__", marked)
         .replace("__MERMAID__", mermaid)

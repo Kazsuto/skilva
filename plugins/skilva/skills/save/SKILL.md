@@ -63,7 +63,5 @@ without evidence. Keep this cross-session ledger distinct from a build run's
 
 ## Execution policy
 
-Work solo. Ask before any subagent or reviewer, even in auto mode. No
-hidden advisor, nested delegation, model retuning, repeated successful
-checks, or progress spam. Stop when the save is written. User stops and
-scope changes override pending steps.
+Work solo. Ask before any subagent or reviewer, even in auto mode. Stop when
+the save is written. User stops and scope changes override pending steps.
