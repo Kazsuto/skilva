@@ -71,7 +71,8 @@ Empty fields are omitted. An unknown field, a field given twice or one without
 a value is refused, and nothing is written. `status` goes `open` -> `resumed` through
 `scan.cjs --resume <iso-date>`, which `next` calls once the user picks it.
 A new save sets the older open saves on the same branch to `superseded`:
-the newest one carries forward what is left, so only it stays open.
+the newest one carries forward what is left, so only it stays open. A save
+about other work is left open with `--keep <iso-date>[,<iso-date>]`.
 `trace.cjs saves [--all]` lists them as JSON, newest first. On its
 first write the script adds `.claude/trace.md` and `.claude/.trace-state` to
 `.git/info/exclude`: the ledger is private to the machine and never

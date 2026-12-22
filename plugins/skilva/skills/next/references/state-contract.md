@@ -74,7 +74,7 @@ build sets a brief `in_progress` when it starts. At finish it sets the brief `sh
 
 | Source | Read from | Open while |
 |--------|-----------|------------|
-| session save | `### save <date> \| branch <b> \| status: open` blocks in `.claude/trace.md` | `status: open`; `scan.cjs --resume <date>` sets `resumed`; a new save sets older open saves on its branch `superseded`. With no open save, a `resumed` one that no newer save followed is recalled on the board, never in `--banner` |
+| session save | `### save <date> \| branch <b> \| status: open` blocks in `.claude/trace.md` | `status: open`; `scan.cjs --resume <date>` sets `resumed`; a new save sets older open saves on its branch `superseded`, except those it names with `--keep`. With no open save, a `resumed` one that no newer save followed is recalled on the board, never in `--banner` |
 | review report | `docs/review/<date>-<slug>/report.md`, `type: review` | one point checkbox is unchecked |
 
 The resume list puts open saves first, newest first, then open specs and

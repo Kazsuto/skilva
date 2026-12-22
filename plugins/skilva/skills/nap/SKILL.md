@@ -10,12 +10,19 @@ The session saves where it stands and the work goes on with a fresh context.
 By default a new session takes over and this one stays readable. With
 `--clear`, this session is emptied instead. Ask nothing at any step.
 
+The user is waiting for the new session, so be quick: in the first message,
+send together the `skilva:save` skill, the load of the deferred app tools named
+below, and save's first command, from this skill's directory: `node
+../save/scripts/trace.cjs saves; git log -10 --format="%h %aI %s"; git status
+--short`. Run it once, in the session's folder.
+
 ## 1. Save
 
 Save with the `save` skill (`skilva:save`), save mode, from the session's own
 folder, without its questions and without its closing lines. Text given after
 `/nap`, `--clear` left out, is the `--next` field, word for word. Without it,
-write the next step yourself.
+write the next step yourself. Skip save's summary, and keep the save as short as
+the session was.
 
 If the save fails, or nothing is left to do, say so and stop here: never invent
 work, and never clear a session that is not saved.
@@ -29,13 +36,14 @@ deferred. Call it once, with:
 - `title`: the next step in a few words, so the name fits the work resumed;
 - `prompt`: "Run skilva:next resume: take up the newest save without asking
   which one. Its limits and the usual approvals still apply.";
-- `background`: the goal and the user's limits, from the save.
+- `background`: two short sentences, the goal and the user's limits. The save
+  holds the rest.
 
 Then move it to top level with `mcp__ccd_session_mgmt__detach_session` and the
 `session_id` returned: nested, it would be archived with this session and
 would wake it at the end of its turns. If that is refused, leave it nested and
-say so. End with a link to the new session, and start nothing if it reports
-back here.
+say so. End with one line that links the new session, and start nothing if it
+reports back here.
 
 If the tool is missing or refuses, do not retry or look for another way in.
 Say why, then end with « Ouvre une nouvelle session sur ce dossier et lance : »

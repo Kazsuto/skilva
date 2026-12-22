@@ -265,10 +265,10 @@ function runSave(rest) {
   const fields = {};
   // Refuse what would be dropped, before the older saves are closed.
   const refuse = (why) => {
-    process.stderr.write(`Nothing saved: ${why}. Fields, once each: ${SAVE_FIELDS.map((f) => `--${f}`).join(" ")}\n`);
+    process.stderr.write(`Nothing saved: ${why}. Fields, once each: ${[...SAVE_FIELDS, "keep"].map((f) => `--${f}`).join(" ")}\n`);
     process.exit(1);
   };
-  const fieldOf = (arg) => SAVE_FIELDS.find((f) => arg === `--${f}`);
+  const fieldOf = (arg) => [...SAVE_FIELDS, "keep"].find((f) => arg === `--${f}`);
   for (let i = 0; i < rest.length; i += 2) {
     const key = fieldOf(rest[i]);
     const value = rest[i + 1];
@@ -278,17 +278,22 @@ function runSave(rest) {
     fields[key] = value.replace(/\s+/g, " ").trim();
   }
   if (!fields.done && !fields.next) {
-    process.stderr.write('Usage: trace.cjs save --done "<what>" --next "<a ; b>" [--left ..] [--remember ..] [--planned ..]\n');
+    process.stderr.write('Usage: trace.cjs save --done "<what>" --next "<a ; b>" [--left ..] [--remember ..] [--planned ..] [--keep <date,date>]\n');
     process.exit(1);
   }
   ensureLedger();
   const branch = (git("branch --show-current") || "").trim() || "-";
+  const ledger = fs.readFileSync(TRACE_FILE, "utf8");
+  // --keep <date,date>: open saves about other work, left for next to offer.
+  const keep = new Set((fields.keep || "").split(",").map((d) => d.trim()).filter(Boolean));
+  const openDates = new Set(parseSaves(ledger).filter((s) => s.status === "open").map((s) => s.date));
+  for (const d of keep) if (!openDates.has(d)) refuse(`--keep ${d} is not an open save`);
   // The new save carries forward what is left. Older open saves on this branch
   // are never resumed explicitly, so close them here or they pile up.
   let superseded = 0;
-  const kept = fs.readFileSync(TRACE_FILE, "utf8").split("\n").map((l) => {
+  const kept = ledger.split("\n").map((l) => {
     const h = l.match(SAVE_HEADER);
-    if (!h || h[2] !== branch || h[3] !== "open") return l;
+    if (!h || h[2] !== branch || h[3] !== "open" || keep.has(h[1])) return l;
     superseded++;
     return l.replace(/status: open\s*$/, "status: superseded");
   });

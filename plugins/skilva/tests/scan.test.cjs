@@ -144,6 +144,27 @@ test("recalls a resumed save on the board until a newer one, never in the banner
   assert.doesNotMatch(run(root, scanner), /Last resumed/);
 });
 
+test("--keep leaves a save about other work open, and refuses an unknown one", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "skilva-keep-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  const trace = path.join(__dirname, "../skills/save/scripts/trace.cjs");
+  const ledger = path.join(root, ".claude/trace.md");
+  const save = (...args) => spawnSync(process.execPath, [trace, "save", ...args], { cwd: root, encoding: "utf8" });
+  const open = () => fs.readFileSync(ledger, "utf8").match(/status: open/g).length;
+  save("--next", "other work");
+  const text = fs.readFileSync(ledger, "utf8").replace(/### save \S+/, "### save 2026-01-01T00:00:00Z");
+  fs.writeFileSync(ledger, text);
+
+  assert.equal(save("--next", "mine", "--keep", "2025-01-01T00:00:00Z").status, 1);
+  assert.equal(fs.readFileSync(ledger, "utf8"), text);
+  assert.equal(save("--next", "mine", "--keep", "2026-01-01T00:00:00Z").status, 0);
+  assert.equal(open(), 2);
+  assert.doesNotMatch(fs.readFileSync(ledger, "utf8"), /- keep:/);
+  save("--next", "mine again");
+  assert.equal(open(), 1);
+});
+
 test("refuses a save that would drop a field, and leaves the open one alone", (t) => {
   const root = repo(t);
   run(root, tracer, "save", "--done", "a", "--next", "b");

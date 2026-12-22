@@ -12,9 +12,9 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
 
 ## Save (no argument, or `save`)
 
-1. Gather, without asking: this conversation; `git log` since the last save
-   (`node scripts/trace.cjs saves --all` gives its date); `git status
-   --short`. Leave out briefs, proposals and review reports: next finds the
+1. Gather, without asking, this conversation and one command: `node
+   scripts/trace.cjs saves; git log -10 --format="%h %aI %s"; git status
+   --short`. The first part lists the open saves. Leave out briefs, proposals and review reports: next finds the
    open ones by itself.
 2. Show at most five lines: done, not finished, set aside.
 3. Ask only what the context cannot answer, one question per message, in
@@ -38,7 +38,9 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
 
    The script refuses an unknown or repeated field, or one without a value:
    fix it and run it again. The save closes older open saves on the same
-   branch (`superseded`): carry into it whatever they still left.
+   branch (`superseded`): carry into it whatever they still left. An open save
+   about other work stays open instead: pass `--keep <its date>` (several:
+   commas) and copy nothing from it.
 5. End with « Tu peux /clear. » in the conversation language, then the
    resume command as the last line: `next` in the harness syntax
    (`/skilva:next` in Claude Code, `$next` in
