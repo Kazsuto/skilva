@@ -13,7 +13,9 @@ never invent a finding to fill it.
 returns = '''
 Return only a JSON array. Every object has exactly `severity`
 (`critical`, `major`, `minor`), `file`, `line`, `issue`, `evidence` and
-`fix_skill` (`build`, `brief`, `propose`).
+`fix_skill` (`build`, `brief`, `propose`). `line` is the line in the source
+file: open that file to read it, since a diff file numbers its lines
+differently.
 '''
 
 [claude]

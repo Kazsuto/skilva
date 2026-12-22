@@ -108,6 +108,19 @@ class ProposalContractTests(unittest.TestCase):
             self.assertIn(row, text)
 
 
+class ReviewContractTests(unittest.TestCase):
+    def test_template_keeps_what_next_and_the_rounds_read(self):
+        path = PLUGIN_ROOT / "skills" / "review" / "references" / "report-template.md"
+        text = path.read_text(encoding="utf-8")
+        for key in ("type: review", "round:", "reviewed:"):
+            self.assertIn(f"\n{key}", text)
+        self.assertIn("\n- [ ] R01 ", text)
+
+    def test_skills_share_one_renderer(self):
+        copies = list((PLUGIN_ROOT / "skills").glob("*/scripts/render.py"))
+        self.assertEqual(copies, [RENDERER])
+
+
 class AgentContractTests(unittest.TestCase):
     def test_three_agents_exist_for_every_harness(self):
         claude = sorted((PLUGIN_ROOT / "agents").glob("skilva-*.md"))

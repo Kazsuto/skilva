@@ -1,7 +1,7 @@
 ---
 name: review
-description: Deep code review driven by a short interview. Read-only reader agents analyze the chosen scope per angle, the lead verifies every finding, and each point is routed to the skill that fixes it. Never edits the code.
-argument-hint: "[scope or report path] [--deep] [--again]"
+description: Reviews code in depth with read-only readers, verifies every finding and writes a report, never the fix. Use when the user says "relis ce code", "fais une revue", "review my branch" or "find what is wrong", or wants a second look before merging.
+argument-hint: "[scope or report path] [--deep] [--again] [--html]"
 ---
 
 # Review
@@ -14,12 +14,14 @@ With a `docs/review/*/report.md` path, skip to step 5 on that report; with
 
 ## 1. Interview
 
-One question per message, in plain text and the conversation language. Wait
-for each answer. Skip a question the request already answers. Offer your
-suggestion each time.
+Look at the branch, its base and the uncommitted changes first. Then ask what
+the request leaves open in one message, in the conversation language, with a
+recommended answer for each question, and wait:
 
-1. What to analyze: the current branch against its base (the default), a
-   pull request, the whole project, a folder or a feature.
+1. What to analyze: the current branch against its base, the current changes,
+   a pull request, the whole project, a folder or a feature. Recommend the
+   branch, or the current changes when the work happens directly on the main
+   branch: uncommitted edits, new files and commits not pushed yet.
 2. What to look for: bugs, security, needless complexity, performance,
    consistency with what was planned (briefs, proposals, issues), another
    domain the user names, or all of them.
@@ -33,15 +35,33 @@ suggestion each time.
 
 ## 2. Readers
 
+The readers have no Git access, so a summary of the changes would hide the
+deleted lines from them. With a diff scope, save the full diff to one file in
+the session's temporary directory, outside the repository:
+
+- branch or pull request: `git diff <base>...<head>`;
+- current changes: `git diff <start>`, `<start>` being the merge base with the
+  upstream branch, or `HEAD` without one. Git leaves untracked files out: give
+  the readers their paths, `docs/review/` excepted.
+
+A `REVIEW.md` at the repository root holds the project's review rules: what is
+serious, what to skip, how many minor points to report. They prevail over the
+angle briefs. With a diff scope, take them from the start of the diff
+(`git show <start>:REVIEW.md`), so a change never loosens the rules that judge
+it; its edits to that file are reviewed like the rest. When the file did not
+exist there, use the current one and say so in the report.
+
 Launch one reader per angle, in parallel, read-only, through the harness
-adapter in references/harness.md. Each receives: the scope (paths or diff
-command), the angle's brief from references/angles.md, the user's worry,
-and the planned work when the angle is consistency. Each returns only a JSON
+adapter in references/harness.md. Each receives: the scope (paths, or the diff
+file to read in full first), the angle's brief from references/angles.md, the
+text of the project's review rules, the user's worry, and the planned work
+when the angle is consistency. Do not
+suggest findings to them. Each returns only a JSON
 array of `{severity, file, line, issue, evidence, fix_skill}`, where
 `severity` is `critical`, `major` or `minor` and `fix_skill` is `build`,
-`brief` or `propose`. With a diff scope (a branch or a pull
-request), readers return only what the diff introduces: the unchanged code
-is read as context, never reported.
+`brief` or `propose`. With a diff scope, readers return only what the diff
+introduces, deletions included: the unchanged code is read as context, never
+reported.
 
 No reader available, refused consent, or a failed launch: review each angle
 yourself, one after the other, and say so in one line.
@@ -56,20 +76,30 @@ The lead checks every finding before the report:
   recommend it once in one line, never require it. GitNexus failing: fall
   back to search without retrying it;
 - reproduce with an existing command or a disposable check when cheap;
-- with a diff scope, drop a finding the diff did not introduce.
+- apply the project's review rules to its severity, and drop what they skip;
+- with a diff scope, a real bug the diff did not introduce goes to the "Already
+  there before" list of the report, five at most, without a checkbox. Do not
+  search for them: keep the ones met on the way.
 
-Mark each finding `confirmed` or `probable` with its proof, or drop it.
-Count the dropped ones. With `--deep` and the user's consent, a second
-reader may try to refute each finding before the lead decides.
+Merge the findings that share one cause into one point. Mark each point
+`confirmed` or `probable` with its proof, or drop it. Count the dropped ones;
+a merged duplicate is not a dropped one. With `--deep` and the user's consent,
+a second reader may try to refute each finding before the lead decides.
 
 ## 4. Report
 
 Write `docs/review/<YYYY-MM-DD>-<slug>/report.md` from
-references/report-template.md, in the conversation language, with
-`round: 1` and `reviewed:` the commit the readers read: findings from
-most to least severe, a section for what is not logical, and for each point
-the skill that fixes it. One checkbox per point so `next` sees what is left.
-Render it with `scripts/render.py <report>` and give the path.
+references/report-template.md, in the conversation language, with `round: 1`:
+findings from most to least severe, then what is not logical and not already
+listed, and for each point the skill that fixes it. One checkbox per point so
+`next` sees what is left. Give the path.
+
+`reviewed:` is the state the readers read: the `HEAD` commit or, with
+uncommitted edits in scope, the hash printed by `git stash create`, which
+records them without touching the files or the stash list.
+
+Only for `--html` or an explicit request, run the shared renderer
+`../skilva/scripts/render.py <report>`, relative to this skill's directory.
 
 ## 5. Next step
 
@@ -84,15 +114,31 @@ which runs the named skill with its own approval gates:
 | a missing feature | brief |
 | a technical choice to settle | propose |
 
-A point is ticked in the report once the skill that took it has delivered.
+A point is ticked in the report once the skill that took it has delivered, or
+once the user refuses it, with the reason at the end of its line. Never refuse
+a point yourself.
+
+Before that closing question, offer in one line, when it applies:
+
+- no `REVIEW.md`, and no earlier report in `docs/review/`: to write one from
+  what the project and this review show;
+- a `REVIEW.md`, and a confirmed point of a kind an earlier report already
+  has, which no rule covers: to add that rule, quoted in full.
+
+Only on the user's yes, read
+[references/review-rules.md](references/review-rules.md), write the file and
+leave it uncommitted for the user to read.
 
 ## 6. Rounds
 
 A review after fixes is the next round of the same report, three at most.
 
 - Round 1 reads the whole scope. Rounds 2 and 3 read only the new diff,
-  `git diff <reviewed>..HEAD`, with the report's angles and the consent
-  question of step 1.5.
+  `git diff <reviewed>`, which holds the later commits and the uncommitted
+  edits, plus the untracked files as in step 2, with the report's angles and
+  the consent question of step 1.5.
+- Check each open point against the current code, whoever fixed it, and tick
+  the ones whose fix is proven, with the proof.
 - A round reports only what its diff introduces and never repeats a point
   already in the report. New points take the next ids; `round` and
   `reviewed` move forward.
@@ -109,5 +155,6 @@ web search, mark the claim unverified.
 ## Execution policy
 
 Readers only after the consent of step 1.5. No nested delegation, no hidden
-advisor, no edits outside `docs/review/`. Never commit. Stop when the report
-is delivered and the user has answered, or when the user stops.
+advisor, no edits outside `docs/review/` and the temporary directory, except
+`REVIEW.md` on the user's yes. Never commit. Stop when the report is delivered and the user has answered, or when
+the user stops.

@@ -14,9 +14,9 @@ created: <YYYY-MM-DD>
 scope: <what was analyzed>
 angles: <bugs, security, ...>
 readers: <harness, model, level, or solo>
-dropped: <number of findings removed at verification>
+dropped: <number of false findings removed at verification>
 round: <1, 2 or 3>
-reviewed: <commit the readers read>
+reviewed: <commit or snapshot hash the readers read, alone>
 ---
 
 # <title>
@@ -28,14 +28,26 @@ reviewed: <commit the readers read>
 - [ ] R01 [critical] `<file>:<line>` <issue>. Proof: <evidence>. -> build
 - [ ] R02 [major] `<file>:<line>` <issue>. Proof: <evidence>. -> propose
 
-## Ce qui n'est pas logique
+## What is not logical
 
 - [ ] R03 [major] <contradiction, with both sides cited>. -> propose
 
-## Vérification
+## Already there before
 
-<confirmed / probable counts, dropped count, GitNexus used or not>
+- `<file>:<line>` <bug the change did not introduce>
+
+## Verification
+
+<confirmed / probable counts, dropped count, GitNexus used or not, REVIEW.md
+followed or absent>
 ```
 
-Each point ends with `-> <skill>`. Tick it only once that skill has
-delivered.
+A problem appears once: leave "What is not logical" out when every
+contradiction is already a point above, and "Already there before" when there
+is none. Its lines never get a checkbox: they would keep the report open.
+
+Each point ends with `-> <skill>`. Tick it in two cases only, and say which at
+the end of its line:
+
+- fixed: `Fixed: <commit or proof>`;
+- refused by the user: `Refused: <their reason>`.
