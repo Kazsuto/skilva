@@ -12,7 +12,8 @@ Take every line from the project, never from general good practice:
   check), generated files, taste.
 
 Leave out what you cannot trace to a file or a confirmed point. A rule the
-project instructions already state is named in a few words, not copied.
+project instructions already state is named in a few words, not copied. Add a
+limit on minor findings only when the user asks for one: it hides real defects.
 
 ```markdown
 # Review guide
@@ -31,8 +32,7 @@ finding gives a file, a line and the evidence from the code.
 
 ## Report
 
-Most severe first. Five minor findings at most. When there is nothing to fix,
-say so plainly.
+Most severe first. When there is nothing to fix, say so plainly.
 ```
 
 To add a rule to an existing file, change that line only and keep the rest as

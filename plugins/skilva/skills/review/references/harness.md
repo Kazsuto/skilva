@@ -1,6 +1,7 @@
 # Launching readers in each harness
 
-One generic read-only reader, launched once per angle, at a medium thinking
+One generic read-only reader, launched once per angle or once for a small diff
+(SKILL.md step 2), at a medium thinking
 level: the agent file sets it in Claude Code, the launch does in Codex, so a
 reader never inherits a heavier session level. A model or level the user picks is passed at launch, never through temporary
 agent files: Claude Code does not reliably reload agent files during a

@@ -95,6 +95,19 @@ the scope is complete, and when the user reports a merge.
 When the work comes from a review report, tick each point delivered in it, with
 `Fixed: <commit or proof>` at the end of its line, so `next` stops offering it.
 
+Once all the work is done and checked, suggest in one line a `/skilva:review`
+(`$skilva:review` in Codex) in a new session, whose fresh context catches more,
+when the work:
+
+- changed 200 lines or more, added plus deleted, new files included, lockfiles
+  and generated files left out;
+- or touches payments, access rights, deletion, private data or a data
+  migration, whatever its size.
+
+Count once, over the whole request or the complete spec, never per task. Below
+that, say nothing about a review. Never start it. When the user asked Skilva for
+the whole path, return to it instead: it runs the review in this session.
+
 Report, in this order: the result, the exact proof, what is missing or
 limited, where to see it running, and the next command as the last line.
 

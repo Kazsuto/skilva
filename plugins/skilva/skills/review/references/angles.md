@@ -1,9 +1,21 @@
 # Reader instructions, one set per angle
 
-Each reader gets the instructions of one angle only, with what SKILL.md step 2
+Each reader gets the severity scale below and the instructions of its angle, or
+of every chosen angle when it is the only reader, with what SKILL.md step 2
 lists. A finding needs a file, a line and evidence from the code; an opinion without
 evidence is not returned. When the scope is a diff, only what the diff
 introduces is returned; unchanged code is context. Empty results are valid.
+
+## Severity
+
+Judge by what happens to the user, not by the size of the fix:
+
+- `critical`: a flaw someone can exploit, or data or money lost in normal use;
+- `major`: a wrong result, a broken feature, or data lost when an operation is
+  interrupted or repeated;
+- `minor`: anything else worth fixing, duplicated or dead code included.
+
+Return every minor problem that is worth fixing. Taste is not a finding.
 
 ## bugs
 

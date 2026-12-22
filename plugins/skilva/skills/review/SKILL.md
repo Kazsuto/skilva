@@ -29,8 +29,8 @@ recommended answer for each question, and wait:
 4. Which model and thinking level for the readers. Default: the session's
    model at the reader's medium level. Offer only what the harness allows
    (references/harness.md).
-5. Consent: « Je lance un relecteur en lecture seule par angle sur <scope>
-   (N avec les réponses recommandées) : on y va ? ». This answer is the
+5. Consent: « Je lance N relecteur(s) en lecture seule sur <scope> : on y
+   va ? », N following step 2 and the recommended answers. This answer is the
    delegation consent for the scope and angles the user settles; without it,
    review solo.
 
@@ -53,10 +53,14 @@ it; its edits to that file are reviewed like the rest. When the file did not
 exist there, use the current one and say so in the report.
 
 Launch one reader per angle, in parallel, read-only, through the harness
-adapter in references/harness.md. Each receives: the scope (paths, or the diff
-file to read in full first), the angle's instructions from references/angles.md, the
+adapter in references/harness.md. For a diff under 200 changed lines (added
+plus deleted, new files included, lockfiles and generated files left out),
+launch a single reader that covers all the chosen angles.
+
+Each receives: the scope (paths, or the diff file to read in full first), the
+severity scale and its angle's instructions from references/angles.md, the
 text of the project's review rules, the user's worry, and the planned work, its
-task list included, when the angle is consistency. Do not suggest findings to
+task list included, when it covers consistency. Do not suggest findings to
 them. Each returns only a JSON array of
 `{severity, file, line, issue, evidence, fix_skill}`, where `severity` is `critical`, `major` or `minor` and `fix_skill` is `build`,
 `brief` or `propose`. With a diff scope, readers return only what the diff
@@ -76,14 +80,17 @@ The lead checks every finding before the report:
   recommend it once in one line, never require it. GitNexus failing: fall
   back to search without retrying it;
 - reproduce with an existing command or a disposable check when cheap;
-- apply the project's review rules to its severity, and drop what they skip;
+- settle its severity with the scale of references/angles.md, then the
+  project's review rules, and drop what those rules skip;
 - for a confirmed critical or major point, search once for the same mistake
   elsewhere: places in the scope join the same point;
 - with a diff scope, a real bug the diff did not introduce goes to the "Already
   there before" list of the report, five at most, without a checkbox. Apart
   from that one search, do not look for them: keep the ones met on the way.
 
-Merge the findings that share one cause into one point. Mark each point
+Merge the findings that share one cause into one point, and small cleanups of
+the same kind (duplicated helpers, dead code, outdated comments) into one point
+that lists every location. Never drop a point for being minor. Mark each point
 `confirmed` or `probable` with its proof, or drop it. Count the dropped ones;
 a merged duplicate is not a dropped one. With `--refute` and the user's consent,
 a second reader may try to refute each finding before the lead decides.
