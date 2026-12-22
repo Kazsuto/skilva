@@ -48,4 +48,4 @@ nor consent to agents, a push, a publication or an installation. Never add
 If the skill you need is missing, say so before anything else. Offer to install
 it or to do the work without it, and never claim to have used it.
 
-Write commands as `/skilva:build` in Claude Code and `$build` in Codex.
+Write commands as `/skilva:build` in Claude Code and `$skilva:build` in Codex.

@@ -62,7 +62,7 @@ Start a new session and describe what you want. Skilva picks the right skill:
 /skilva:skilva add a search box to my recipe page
 ```
 
-In Codex, replace `/skilva:` with `$`: `$skilva`, `$build`, `$review`.
+In Codex, replace `/` with `$`: `$skilva:skilva`, `$skilva:build`, `$skilva:review`.
 
 ## Skills
 

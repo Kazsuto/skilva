@@ -48,7 +48,7 @@ reports back here.
 If the tool is missing or refuses, do not retry or look for another way in.
 Say why, then end with « Ouvre une nouvelle session sur ce dossier et lance : »
 in the conversation language and the resume command as the last line:
-`/skilva:next resume` in Claude Code, `$next resume` in Codex.
+`/skilva:next resume` in Claude Code, `$skilva:next resume` in Codex.
 
 ## 3. Same session (`--clear`)
 

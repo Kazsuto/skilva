@@ -78,14 +78,14 @@ test("a spec waiting for approval is always shown, with the skill that finishes 
   assert.match(run(root, scanner, "--banner", "--claude-code"), /\[draft\] waiting for approval -> \/skilva:brief/);
 });
 
-test("Codex gets $build, even from the hook it shares with Claude Code", (t) => {
+test("Codex gets $skilva:build, even from the hook it shares with Claude Code", (t) => {
   const root = repo(t);
   fs.mkdirSync(path.join(root, "docs/brief/demo"), { recursive: true });
   fs.writeFileSync(path.join(root, "docs/brief/demo/brief.md"), "---\nstatus: ready\n---\n");
   const env = { ...process.env, PLUGIN_ROOT: "x", CLAUDE_PLUGIN_ROOT: "x" };
   const out = execFileSync(process.execPath, [scanner, "--banner", "--claude-code"], { cwd: root, env, encoding: "utf8" });
-  assert.match(out, /-> \$build docs\/brief\/demo/);
-  assert.match(out, /run \$next/);
+  assert.match(out, /-> \$skilva:build docs\/brief\/demo/);
+  assert.match(out, /run \$skilva:next/);
 });
 
 test("a message that only asks to resume is the yes to a single open save", (t) => {

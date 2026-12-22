@@ -43,7 +43,7 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
    commas) and copy nothing from it.
 5. End with « Tu peux /clear. » in the conversation language, then the
    resume command as the last line: `next` in the harness syntax
-   (`/skilva:next` in Claude Code, `$next` in
+   (`/skilva:next` in Claude Code, `$skilva:next` in
    Codex).
 
 The save is private: the script adds the ledger to `.git/info/exclude` and

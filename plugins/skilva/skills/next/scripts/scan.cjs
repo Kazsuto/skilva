@@ -26,8 +26,8 @@ function repoRoot() {
 
 const SKIP = new Set(["node_modules", ".git", "target", "dist", ".next", "vendor"]);
 
-// Claude Code scopes plugin skills (`/skilva:build`), Codex calls them `$build`. Artifacts
-// keep the neutral `/build`; it is rewritten here, at display time.
+// Both clients scope plugin skills: `/skilva:build` in Claude Code, `$skilva:build` in Codex,
+// where the bare `$build` loads nothing. Artifacts keep the neutral `/build`; it is rewritten here, at display time.
 const SKILLS = new Set(["skilva", "brief", "propose", "build", "next", "nap", "save", "review", "websearch"]);
 // Artifacts written before the rename still hold the Arsenal command names.
 const RENAMED = { arsenal: "skilva", ship: "build", trace: "save" };
@@ -47,7 +47,7 @@ function currentCommand(cmd) {
 }
 
 function harnessCommand(cmd) {
-  const prefix = IN_CLAUDE_CODE ? "/skilva:" : "$";
+  const prefix = IN_CLAUDE_CODE ? "/skilva:" : "$skilva:";
   return cmd.replace(/^\/([a-z-]+)(?=\s|$)/, (m, name) => (SKILLS.has(name) ? prefix + name : m));
 }
 

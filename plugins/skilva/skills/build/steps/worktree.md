@@ -19,7 +19,7 @@ worktree: never one per task.
 4. Run the project's own install command inside the worktree. No symlinked
    dependency directory by default.
 5. Hand over `/skilva:build <absolute spec path> -a` in Claude Code, or
-   `$build <absolute spec path> -a` in Codex, to a session started in that
+   `$skilva:build <absolute spec path> -a` in Codex, to a session started in that
    directory: a new herdr tab without stealing focus when `HERDR_ENV` is set or
    `herdr status` answers, a new tmux window when `TMUX` is set, otherwise
    print the directory and the command for the user.
