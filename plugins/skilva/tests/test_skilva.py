@@ -96,6 +96,18 @@ class SharedLineTests(unittest.TestCase):
         self.assertEqual(len(set(blocks.values())), 1, blocks)
 
 
+class ProposalContractTests(unittest.TestCase):
+    def test_template_keeps_what_build_and_next_read(self):
+        path = PLUGIN_ROOT / "skills" / "propose" / "references" / "proposal-template.md"
+        text = path.read_text(encoding="utf-8")
+        for key in ("status: Draft", "source_brief:", "next_action:", "base:", "branch:"):
+            self.assertIn(f"\n{key}", text)
+        self.assertRegex(text, r"\nresume_cmd: /build \S+/PROPOSAL\.md\n")
+        for row in ("| 6 | Proposed Design |", "| 10 | Implementation Plan |",
+                    "| 11 | Review Findings |"):
+            self.assertIn(row, text)
+
+
 class AgentContractTests(unittest.TestCase):
     def test_three_agents_exist_for_every_harness(self):
         claude = sorted((PLUGIN_ROOT / "agents").glob("skilva-*.md"))

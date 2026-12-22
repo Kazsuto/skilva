@@ -1,165 +1,50 @@
-# Interview Questions Bank
+# Interview questions
 
-Used by the default interview (no --auto). One question per message, plain text.
+A bank to pick from, not a questionnaire. Ask only the questions whose answer
+could change the decision and that the request, the brief or the code do not
+already answer. The options are starting points: replace them with the concrete
+ones of the project.
 
-## Step 02: Problem & Motivation
+## Problem
 
-### Symptom (single-select)
-**Q:** What concrete problem are you observing today?
-- Bug / malfunction (incorrect behavior)
-- Friction / slowness (painful, slow, costly process)
-- Limit / blocker (impossible to do X)
-- Risk / debt (not broken but dangerous)
+- What concrete problem do you observe today? A malfunction, a slow or painful
+  process, something impossible to do, a risk that has not hit yet.
+- Why now? An incident, a deadline, a dependency that ends or changes, an
+  opportunity.
+- Who is affected? End users, the team, operations, security or compliance,
+  the business.
+- What did you see or measure? Figures, logs, errors, volume, frequency.
+- What must be true afterwards? "X goes from A to B", or "X becomes possible
+  without Y".
+- What are we deliberately not solving here?
 
-### Trigger (single-select)
-**Q:** Why now?
-- Recent incident (post-mortem, fire)
-- Deadline (release, compliance, business deadline)
-- Dependency (lib EOL, vendor change, upstream migration)
-- Opportunity (newly mature tech, opportunistic refactor)
+## Alternatives
 
-### Stakeholders (multi-select)
-**Q:** Who is impacted?
-- End users
-- Internal dev team
-- Ops / SRE
-- Security / compliance
-- Business / product
+- What does keeping the current state cost?
+- Which directions are worth comparing? The smallest patch, the usual pattern
+  in the industry, a bolder redesign.
+- For each serious option, how hard is it to undo? One revert, a data migration
+  across systems, or no way back without a major effort.
+- For each serious option, what cost dominates? Building it, running it, money
+  (licence, infrastructure), or the learning curve.
 
-### Signals (free-text)
-- Quantitative metrics observed?
-- Logs / errors?
-- Volume / frequency?
+## Design
 
-### Goals (free-text, structured)
-- 3-5 measurable goals. Format: "X goes from A to B" or "Enable X without Y".
+- Which option serves as the base? For a mix, what comes from each?
+- What may break? Nothing, a public API, the data schema, or a behaviour that
+  changes silently.
 
-### Non-Goals (free-text, structured)
-- 3-5 explicit. Format: "We are NOT solving X in this proposal".
+## Risks
 
----
+- How does it reach users? All at once, behind a feature flag, to a small share
+  first, with two versions side by side, or on shadow traffic.
+- How do we go back? A revert is enough, a reversible migration, a backup to
+  restore, or no way back: say that last one prominently.
+- For each open question, who answers it, and by when or before which task?
 
-## Step 03: Alternatives
+## Recommendation
 
-### Alt generation (free-text)
-- Status quo cost ? (mandatory)
-- Approche minimale ? (smallest patch)
-- Approche standard ? (industry pattern)
-- Approche bold ? (novel / bigger refactor)
-
-### Per-alternative drill (single-select per alt)
-**Reversibility:**
-- Easy (one PR revert)
-- Hard (data migration, multi-system)
-- One-way door (can't undo without major effort)
-
-**Cost dominant:**
-- Engineering effort
-- Ongoing ops cost
-- $ (license, infra)
-- Cognitive load / learning curve
-
----
-
-## Step 04: Design
-
-### Base alternative pick (single-select)
-**Q:** Which alternative serves as the base?
-- List generated from step-03
-- "Hybrid" option → specify what comes from each
-
-### Diagram type (multi-select)
-**Q:** Which diagrams are needed?
-- Architecture (flowchart)
-- Sequence (API/flows)
-- ER (schema)
-- State (lifecycle)
-- C4 (system boundary)
-
-### Breaking changes (single-select)
-- None
-- Public API breaking
-- Schema breaking (migration)
-- Behavior breaking (silent semantics change)
-
----
-
-## Step 05: Risks
-
-### Rollout strategy (single-select)
-- Feature flag (per-user, percentage)
-- Canary (1 pod → 10% → 100%)
-- Blue/green
-- Big bang
-- Dark launch (shadow traffic)
-
-### Rollback feasibility (single-select)
-- PR revert is enough
-- Reversible migration (down script)
-- Backup + restore required
-- Irreversible: prominent flag
-
-### Open questions ownership (free-text)
-Per question:
-- Owner (name / role)
-- Deadline (date or "before T0X")
-
----
-
-## Step 06: Recommendation
-
-### Confidence (single-select)
-- High (≥80% sure the design holds for 12 months)
-- Medium (50-80%, depends on identified variables)
-- Low (<50%, hypothesis to validate via prototype)
-
-### Revisit triggers (free-text)
-- Concrete conditions that would invalidate the choice
-- Ex: "load > 10x", "vendor change", "team size double"
-
----
-
-## Step 07: Impl Plan
-
-### Task split heuristic
-If effort > 1 day → split. Criteria:
-- Compilable / testable independently
-- Reviewer can follow the diff without too much context
-- Distinct acceptance criteria
-
-### Verification depth (single-select per task)
-- Unit only
-- Unit + integration
-- Unit + integration + perf
-- Manual (rare, justify)
-
----
-
-## Step 08: Review
-
-### Subagent flavors (multi-select)
-- Gap hunter (missing requirements, edge cases)
-- Impl realism (tasks underestimated, ops surprises)
-- Security review (OWASP, authz, secrets)
-- Perf review (latency, throughput, memory)
-
-### Action on BLOCKER (single-select)
-- Revise proposal (loop back to the relevant steps)
-- Accept blockers (document, continue)
-- Abandon proposal (status: Rejected)
-
----
-
-## Step 09: Finalize
-
-### Status (single-select)
-- Draft (ready to circulate)
-- Review (in progress)
-- Accepted (validated, permission to implement)
-- Rejected (decision = do not do it)
-
-### Handoff (single-select)
-- Stop here (artifact only)
-- Run /build on the impl plan
-- Run /sdd (spec-driven)
-- Push to /brain (Obsidian)
+- How confident are we? High: the design should hold for a year. Medium: it
+  depends on named variables. Low: a prototype must confirm it first.
+- What would make us revisit the choice? A load multiplied by ten, a vendor
+  change, a team that doubles.

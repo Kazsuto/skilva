@@ -1,83 +1,18 @@
-# proposal templates: three sizes, one numbering
+# Proposal template: three sizes, one numbering
 
-The document is sized to the decision it carries. `step-00` picks the
-format; every later step writes only the sections its format owns.
+## Contents
 
-## Section numbers are the anchors
-
-Sections keep a STABLE number across all three formats. A short format is a
-SUBSET of the canonical numbering, not a renumbering: an `short` jumps from 1
-to 5 to 6 to 7 to 10, and that is correct.
-
-This is what keeps `build` working on every format without changes: it reads
-"section 6", "section 10" and "section 11" by number.
-
-| # | Canonical name | short | standard | full | Written by |
-|---|---|---|---|---|---|
-| 1 | Summary | ✓ | ✓ | ✓ | step-09 (last) |
-| 2 | Context / Codebase | - | - | ✓ | step-01 |
-| 3 | Problem & Motivation | - | ✓ | ✓ | step-02 |
-| 4 | Goals / Non-Goals | - | ✓ | ✓ | step-02 |
-| 5 | Alternatives Considered | ✓ | ✓ | ✓ | step-03 |
-| 6 | Proposed Design | ✓ | ✓ | ✓ | step-04 |
-| 7 | Drawbacks & Risks | ✓ | ✓ | ✓ | step-05 |
-| 8 | Open Questions | - | - | ✓ | step-05 |
-| 9 | Recommendation & Rationale | - | ✓ | ✓ | step-06 |
-| 10 | Implementation Plan | ✓ | ✓ | ✓ | step-07 |
-| 11 | Review Findings | - | - | ✓ | step-08 |
-
-Section 10 opens with one `Boundary` line when the answer is knowable: the
-paths this work owns, and those it must not touch. It is what lets this
-proposal ship beside another one, and it is left out rather than guessed.
-
-In `short`, section 1 is the decision itself (2-4 lines), not a summary of a
-longer text. In `short` and `propose`, review findings are APPLIED to the text
-instead of being appended as section 11.
-
-## Size ceilings (hard)
-
-| Format | Ceiling | Use for |
-|---|---|---|
-| `short` | 80 lines | one reversible decision, one system |
-| `propose` | 250 lines | a change inside one system |
-| `full` | 600 lines | crosses systems, teams or versions |
-
-The ceiling is a limit on the DECISION, not on the writing. Over the
-ceiling means the subject is too wide: split it into several documents.
-Never compress prose to fit, and never pad to fill.
-
-A section with nothing real to say is NOT written. No placeholder, no
-"N/A", no invented risk. Deleting an empty section is the correct outcome.
-
-## Titles follow the conversation language
-
-Write the title in the conversation language, keep the number. French
-mapping, to avoid inventing a new wording per document:
-
-| # | English | French |
-|---|---|---|
-| 1 | Summary / Decision | Résumé / Décision |
-| 2 | Context / Codebase | Contexte et code existant |
-| 3 | Problem & Motivation | Problème et motivation |
-| 4 | Goals / Non-Goals | Objectifs et non-objectifs |
-| 5 | Alternatives Considered | Alternatives envisagées |
-| 6 | Proposed Design | Conception retenue |
-| 7 | Drawbacks & Risks | Inconvénients et risques |
-| 8 | Open Questions | Questions ouvertes |
-| 9 | Recommendation & Rationale | Recommandation et justification |
-| 10 | Implementation Plan | Plan d'implémentation |
-| 11 | Review Findings | Conclusions de la revue |
-
-Subsection titles (`###`) follow the same language. Nothing parses them.
-
-Stay in English regardless of language: frontmatter keys and values, the
-`slug`, the columns of the section 10 task table, the `graph TD` block, and
-code identifiers.
+- Frontmatter
+- Sections and formats
+- What goes in each section
+- Implementation plan
+- Diagrams
+- Severity of review findings
 
 ## Frontmatter
 
-Only keys something reads. Counters are derivable from the document and
-were dropping 40 lines of noise on every proposal.
+`next` and `build` parse these keys: keep them exactly, with the value alone
+and no comment after it, because `next` prints the value as it is.
 
 ```yaml
 ---
@@ -89,82 +24,101 @@ format: standard
 author: "Name"
 created: "YYYY-MM-DD"
 updated: "YYYY-MM-DD"
-stepsCompleted: []
-scope_path: "/path"
-source_brief: "docs/brief/<slug>/"   # omit when the proposal has no sibling brief
-auto_mode: false
-skip_review: false
+source_brief: "docs/brief/<slug>/"
 ---
 ```
 
-`status`: Draft | Review | Accepted | Rejected (the `build` run-gate).
-`format`: short | standard | full.
-`resume_cmd` is added by step-09 when the proposal is Accepted.
+`status`: Draft | Review | Accepted | Rejected. `format`: short | standard |
+full. Leave `source_brief` out when there is no brief.
 
-## Format `short` — one decision, 80 lines
+Added on acceptance only, `base` and `branch` in a Git repository only:
 
-```markdown
-# NNNN : <title>
-
-## 1. Décision
-What is decided, in 2-4 lines. No suspense, no build-up.
-
-## 5. Alternatives envisagées
-A table: option, why not. One line each. The status quo counts as an option.
-
-## 6. Conception retenue
-What changes, concretely. Files, module, contract. No diagram unless the
-shape genuinely cannot be said in words.
-
-## 7. Inconvénients et risques
-What this costs. Prose, no probability table at this size.
-
-## 10. Plan d'implémentation
-| ID | Title | Files | Depends on | Effort |
+```yaml
+next_action: <one line: what shipping this does>
+resume_cmd: /build docs/proposals/<NNNN>-<slug>/PROPOSAL.md
+base: <branch the work returns to>
+branch: <work branch, or the same as base>
 ```
 
-## Format `propose` — default, 250 lines
+`resume_cmd` names the `PROPOSAL.md` file, not its folder.
 
-Sections 1, 3, 4, 5, 6, 7, 9, 10.
+## Sections and formats
 
-Section 1 is a real summary: problem, recommendation, impact, one or two
-sentences each. Open questions live inside section 7 rather than in their
-own section 8. Review findings are applied to the text.
+`build` reads sections 6, 10 and 11 by number, so a number never changes. A
+shorter format skips numbers, it does not renumber: `short` goes 1, 5, 6, 7, 10.
 
-## Format `full` — 600 lines
+| # | English title | French title | short | standard | full |
+|---|---|---|---|---|---|
+| 1 | Summary / Decision | Résumé / Décision | ✓ | ✓ | ✓ |
+| 2 | Context / Codebase | Contexte et code existant | - | - | ✓ |
+| 3 | Problem & Motivation | Problème et motivation | - | ✓ | ✓ |
+| 4 | Goals / Non-Goals | Objectifs et non-objectifs | - | ✓ | ✓ |
+| 5 | Alternatives Considered | Alternatives envisagées | ✓ | ✓ | ✓ |
+| 6 | Proposed Design | Conception retenue | ✓ | ✓ | ✓ |
+| 7 | Drawbacks & Risks | Inconvénients et risques | ✓ | ✓ | ✓ |
+| 8 | Open Questions | Questions ouvertes | - | - | ✓ |
+| 9 | Recommendation & Rationale | Recommandation et justification | - | ✓ | ✓ |
+| 10 | Implementation Plan | Plan d'implémentation | ✓ | ✓ | ✓ |
+| 11 | Review Findings | Conclusions de la revue | - | - | ✓ |
 
-All 11 sections. Reserved for a decision crossing systems, teams or
-versions. Sections still get dropped when empty; the format authorises
-them, it does not mandate them.
+| Format | Ceiling | Use for |
+|---|---|---|
+| `short` | 80 lines | one reversible decision, one system |
+| `standard` | 250 lines | a change inside one system |
+| `full` | 600 lines | crosses systems, teams or versions |
 
-## Diagram cheatsheet
+The ceiling limits the decision, not the writing: over it, the subject is too
+wide, so split it into several proposals. Never compress prose to fit or pad to
+fill. A section with nothing real to say is left out, whatever the format: no
+placeholder, no "N/A".
 
-A diagram earns its place when it shows something prose cannot: a topology,
-a race, a lifecycle. It is never mandatory.
+The document starts with `# NNNN : <title>`, then one `## <number>. <title>`
+per section, in the conversation language. Stay in English for the frontmatter
+keys and values other than `title` and `next_action`, the slug, the columns of
+the task table and code identifiers.
 
-| Mermaid type | Use when |
-|--------------|----------|
-| `flowchart LR` / `TD` | Architecture overview, module deps |
-| `sequenceDiagram` | API flows, auth, retries |
-| `erDiagram` | Schema changes, new entities |
-| `stateDiagram-v2` | Entity lifecycle |
-| `graph TD` | Task dependency graph (step-07, propose-full only) |
+## What goes in each section
 
-## Severity definitions
+- **1**: in `short`, the decision itself in 2 to 4 lines. Otherwise problem,
+  recommendation and impact, one or two sentences each. Write it last.
+- **5**: a table, one line per option and why not. The status quo counts. Under
+  it, the source of each external fact used: link or Context7 ID, and version.
+- **6**: what changes, concretely: files, modules, contracts, failure handling.
+- **7**: what this costs, how to go back, and what is still unverified. In
+  `short` and `standard`, open questions live here too.
+- **8**: each question with who answers it, and by when or before which task.
+- **9**: why this option wins, how confident we are, what would reopen the
+  choice.
+- **11**: in `full` only. Elsewhere, findings are applied to the text.
 
-- **BLOCKER**: must fix before status moves past Draft. Wrong architecture,
-  missing security, irreversible mistake.
-- **MAJOR**: must fix before merge. Significant gap or risk without
-  mitigation.
-- **MINOR**: should fix but non-blocking. Clarity, missing edge case.
-- **NIT**: cosmetic, optional. Wording, structure.
+## Implementation plan
 
-## Effort sizing
+Section 10 opens with one `Boundary` line, the paths this work owns and those
+it must not touch, which is what makes two specs safe to run at the same time.
+Leave it out rather than guess.
 
-| Size | Hours | Notes |
-|------|-------|-------|
-| XS | ≤2h | trivial config / 1-file edit |
-| S | 2-4h | localized change, 2-3 files |
-| M | 1d | new module, schema migration |
-| L | 2-3d | cross-cutting change |
-| XL | >3d | SPLIT: never lock as single task |
+| ID | Title | Files | Depends on | Effort | Closes |
+|---|---|---|---|---|---|
+| T01 | outcome, not mechanism | `path` | - | S | AC1, AC2 |
+
+`Closes` names the acceptance criteria of the source brief; without a brief,
+drop the column. Under the table, give the check that proves each task.
+
+Effort: XS up to 2 hours, S 2 to 4 hours, M one day, L 2 to 3 days. Beyond 3
+days, split the task into parts that can each be built, checked and reviewed on
+their own.
+
+## Diagrams
+
+Only when a diagram shows what prose cannot, such as a topology, a race or a
+lifecycle. In Mermaid: `flowchart` for architecture and system boundaries,
+`sequenceDiagram` for API flows and retries, `erDiagram` for schema changes,
+`stateDiagram-v2` for lifecycles, `graph TD` for task dependencies in `full`.
+
+## Severity of review findings
+
+- **BLOCKER**: settle before acceptance. Wrong architecture, missing security,
+  irreversible mistake.
+- **MAJOR**: settle before merge. Significant gap, or a risk with no mitigation.
+- **MINOR**: worth fixing, not blocking. Clarity, a missing edge case.
+- **NIT**: optional. Wording, structure.

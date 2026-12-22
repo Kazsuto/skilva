@@ -1,22 +1,24 @@
 # propose
 
-The **how** stage of the `brief → propose → build` pipeline. `propose` forces reasoning before action: it walks a decision through problem → alternatives → tradeoffs → design → risks → recommendation → impl plan, and never converges on a plan before the alternatives are written down.
+The **how** stage of the `brief → propose → build` pipeline. `propose` compares the possible technical solutions, writes the chosen design and its tasks, waits for your acceptance, and stops before code.
 
-"Request for Comments" is a 50-year-old engineering discipline. See the [history of the proposal](https://github.com/mirkobozzetto/arsenal/blob/v3.1.0/README.md#propose--request-for-comments-1969) in the Arsenal README. This skill is that discipline as a 10-step workflow.
-
----
+See the [history of the proposal](https://github.com/mirkobozzetto/arsenal/blob/v3.1.0/README.md#propose--request-for-comments-1969) in the Arsenal README.
 
 ## When to use it
 
-Use `propose` when a decision **crosses a boundary**: architecture, a migration, a system-wide refactor, a new pattern, or several valid designs where the wrong one is expensive to undo. For a trivial change or a single-file fix, skip it: `build` or a direct edit is enough.
+When a decision is expensive to undo or several designs are valid: architecture, data model, migration, library, integration. For a small or obvious change, `build` is enough.
 
-## What it produces
+## What it does
 
-A single `PROPOSAL.md` with 11 sections (summary, context, problem & motivation, goals/non-goals, alternatives considered, proposed design, drawbacks & risks, open questions, recommendation, implementation plan, review findings). The implementation plan is a task table with dependencies: exactly what `build` consumes.
+A short interview on what the request, the brief and the code leave open, each question with a recommended answer. Then one file, `docs/proposals/<NNNN>-<slug>/PROPOSAL.md`, sized to the decision:
 
-The final step sets a **status**: `Draft` / `Review` / `Accepted` / `Rejected`. `Accepted` is the gate: `build` will only execute an proposal once it is `Accepted`.
+| Format | Use for | Ceiling |
+|--------|---------|---------|
+| `short` | One reversible choice | 80 lines |
+| `standard` | A change inside one system | 250 lines |
+| `full` | A design that crosses systems, teams or versions | 600 lines |
 
----
+Section numbers never change from one format to another: `build` reads the design in section 6, the tasks in section 10 and the review findings in section 11.
 
 ## Install
 
@@ -28,33 +30,30 @@ The final step sets a **status**: `Draft` / `Review` / `Accepted` / `Rejected`. 
 ## Usage
 
 ```bash
-/skilva:propose OAuth login                       # full 10-step workflow
-/skilva:propose --auto OAuth login                # skip the between-step confirmations
-/skilva:propose --no-review OAuth login           # skip the adversarial review step
-/skilva:propose --scope src/auth OAuth login      # limit codebase context to a path
+/skilva:propose docs/brief/oauth-login             # settle the open technical choice of a brief
+/skilva:propose how to store sessions              # no brief needed
+/skilva:propose --auto how to store sessions       # no interview: recommended answers, listed as assumptions
 ```
-
-### Flags
 
 | Flag | Meaning |
 |------|---------|
-| `--auto` | Skip the interview: infer from code and the request. Without it, propose asks one question at a time. |
-| `--scope <path>` | Limit codebase context gathering to a path. |
-| `--no-review` | Skip the step-08 adversarial review. |
-| `--out <dir>` | Output directory (default `docs/proposals/` in a git repo). |
+| `--short`, `--full` | Force the format; otherwise propose picks it |
+| `--auto` | Skip the interview. The proposal still waits for your acceptance |
+| `--scope <path>` | Read only the code under this path |
+| `--out <dir>` | Write somewhere other than `docs/proposals/` |
+| `--html` | Also render the proposal as an HTML page |
+
+When an option relies on a library, a framework or a service, `propose` reads its documentation at the project's version before recommending, through the `context7-cli` skill when it is installed, otherwise `websearch`, and cites its sources in section 5.
+
+An independent review by another agent happens only if you agree to it.
+
+## Acceptance
+
+The proposal stays `Draft` until you accept it. `build` refuses anything that is not `Accepted`. On acceptance, `propose` records:
+
+- in the proposal, the `build` command, and in a Git repository `base` and `branch`: the same branch when the project works directly on it, `feat/<slug>` otherwise;
+- in the source brief, `status: superseded` and the path of the proposal, so `next` shows one thing to build instead of two.
 
 ## Hand-off
 
-Once `Accepted`, run `build <path>/PROPOSAL.md` to execute the impl plan. `build` builds the dependency graph straight from the proposal's task table and refuses to run anything that isn't `Accepted`.
-
-Acceptance also records `base` and `branch` in the frontmatter, exactly as a
-`ready` brief does, so `build` branches from `origin/<base>` and returns the
-PR there without asking. Section 10 opens with a `Boundary` line naming what
-the work owns and must not touch, which is what lets this proposal ship
-beside another spec.
-
-## Dependencies
-
-- **[GitNexus](https://github.com/) (optional).** When present, `propose` uses it for codebase context (symbols, impact, execution flows). When absent, it degrades to grep/Read.
-- Exa MCP for prior-art / industry-pattern research. No native WebSearch/WebFetch.
-- An adversarial-review subagent for the optional review step.
+`propose` ends with the `build` command, to run in a new session. It never commits unless you ask. Once everything is built, `build` writes `PROPOSAL.shipped` beside the proposal and `next` stops showing it.
