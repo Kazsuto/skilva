@@ -8,7 +8,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCES = "plugins/*/agents/src/*.toml"
-OMP_RETURNS = "Return only data matching the output schema."
 PLAIN_YAML = re.compile(r"[A-Za-z][\w ,./()'-]*")
 YAML_WORDS = {"true", "false", "null", "yes", "no", "on", "off"}
 
@@ -30,12 +29,7 @@ def toml_value(value):
 def markdown(fields, body):
     lines = []
     for key, value in fields.items():
-        # A multi-line value is a YAML fragment, such as OMP's output schema.
-        if isinstance(value, str) and "\n" in value:
-            lines.append(f"{key}:")
-            lines += [f"  {line}" for line in value.strip().splitlines()]
-        else:
-            lines.append(f"{key}: {yaml_value(value)}")
+        lines.append(f"{key}: {yaml_value(value)}")
     return "---\n" + "\n".join(lines) + "\n---\n\n" + body
 
 
@@ -51,9 +45,6 @@ def render(source):
     return {
         plugin / "agents" / f"{name}.md": markdown(
             {**head, **agent["claude"]}, f"{instructions}\n\n{returns}\n"
-        ),
-        plugin / "harness" / "omp" / f"{name}.md": markdown(
-            {**head, **agent["omp"]}, f"{instructions}\n\n{OMP_RETURNS}\n"
         ),
         plugin / "harness" / "codex" / f"{codex_name}.toml": "".join(
             f"{key} = {toml_value(value)}\n" for key, value in codex.items()
@@ -71,7 +62,7 @@ def outputs():
 def main():
     for path, text in outputs().items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         print(path.relative_to(REPO_ROOT))
 
 

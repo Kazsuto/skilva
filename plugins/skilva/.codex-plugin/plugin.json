@@ -1,0 +1,20 @@
+{
+  "name": "skilva",
+  "version": "0.1.0",
+  "description": "Nine skills that carry a project from idea to reviewed code: brief, propose, build, review, save, next, nap, websearch, and skilva to pick the right one.",
+  "author": {
+    "name": "Kazsuto",
+    "url": "https://github.com/Kazsuto"
+  },
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Skilva",
+    "shortDescription": "Choose and apply the skills your task needs.",
+    "developerName": "Kazsuto",
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Use Skilva to clarify and handle my task."
+    ]
+  }
+}
