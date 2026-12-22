@@ -19,6 +19,7 @@ with a recommended answer. With no request, ask what result the user wants.
 | to settle what to build, for whom, within which limits | `brief` |
 | to settle a technical choice that is costly to undo | `propose` |
 | a clear change, a fix, a `ready` brief or an `Accepted` proposal built | `build` |
+| tests to add or to judge | `test` |
 | code read in depth, without fixing it | `review` |
 | a current or external fact, a comparison of sources | `websearch` |
 | to resume, or to see what is left open | `next` |

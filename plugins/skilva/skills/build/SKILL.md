@@ -62,8 +62,8 @@ before coding:
 - During the work, run only the checks the change touches. Once all the code of
   the run is written, run once the full check the project's instructions name,
   or without one its types, linter, tests and build.
-- Permanent new tests: only when the spec or the project rules ask for them,
-  otherwise ask first.
+- Permanent tests: follow the `test` skill, which decides whether one is due
+  without asking. A reproducible bug gets its failing test before the fix.
 - Data migration: a backup and a run on a real copy.
 - Prose and simple configuration: a successful edit suffices unless the user
   or the project asks for a check.

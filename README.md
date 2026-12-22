@@ -4,7 +4,7 @@
 
 # Skilva
 
-Nine skills for Claude Code and Codex that take a project from idea to reviewed code.
+Ten skills for Claude Code and Codex that take a project from idea to reviewed code.
 
 **Why "Skilva"?** It blends *skill* with *silva*, the Latin word for forest. Each skill is a tree: it has its own job and grows at its own pace. Together they form a forest, where each step of a project leads to the next.
 
@@ -73,6 +73,7 @@ In Codex, replace `/` with `$`: `$skilva:skilva`, `$skilva:build`, `$skilva:revi
 | [`brief`](plugins/skilva/skills/brief/SKILL.md) | Defines the need and the tasks | `docs/brief/` |
 | [`propose`](plugins/skilva/skills/propose/SKILL.md) | Settles a difficult technical choice | `docs/proposals/` |
 | [`build`](plugins/skilva/skills/build/SKILL.md) | Implements the work and checks that it runs | Code and commits |
+| [`test`](plugins/skilva/skills/test/SKILL.md) | Decides whether a change deserves a permanent test, and proves the test can fail | A few useful tests |
 | [`review`](plugins/skilva/skills/review/SKILL.md) | Reviews code without changing it | `docs/review/` |
 | [`save`](plugins/skilva/skills/save/SKILL.md) | Records where the session stands before `/clear` | `.claude/trace.md` |
 | [`next`](plugins/skilva/skills/next/SKILL.md) | Picks up what was left open | A list of open work |
