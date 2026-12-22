@@ -39,8 +39,11 @@ reviewed: <commit or snapshot hash the readers read, alone>
 ## Verification
 
 <confirmed / probable counts, dropped count, GitNexus used or not, REVIEW.md
-followed or absent>
+followed or absent, no automatic checks>
 ```
+
+"No automatic checks" is one line, written when nothing runs the project's
+checks by itself (no CI, no Git hook) and no earlier report says so.
 
 A problem appears once: leave "What is not logical" out when every
 contradiction is already a point above, and "Already there before" when there

@@ -40,6 +40,10 @@ questions, use the runtime's question form when there is one, and give a
 recommended answer with each. Then end the turn and write no file until the
 answers arrive. Before drafting, the user has chosen the base solution.
 
+When only a trial can decide between the options, offer one before that choice:
+throwaway code outside the project's sources, for one question, on the user's
+yes. Write its answer in the proposal, then remove the trial.
+
 With `-a`, skip the interview: take the recommended answers, record each
 one as an assumption, and ask only about a blocking decision. `-a` grants
 no external permission and never accepts the proposal.
@@ -53,8 +57,8 @@ the next free number, with `status: Draft`.
 - Compare real alternatives, the status quo included when it is one. Never add
   an option, a risk, a metric or a diagram to fill a section.
 - Say what each option costs and which evidence would change the choice.
-- Design the interfaces, the state changes and the failure handling that
-  matter, with no unrelated abstraction.
+- Design the interfaces, who may call them and on whose data, the state changes
+  and the failure handling that matter, with no unrelated abstraction.
 - Keep what was observed apart from what is inferred. An unverified assumption
   the design rests on is checked by the first task, with its fallback.
 - Recommend the smallest sufficient approach and say why the others lose.

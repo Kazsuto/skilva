@@ -2,8 +2,8 @@
 
 `next` and `build` parse these two files: keep the frontmatter and the task
 format exactly as below, never as in an older brief. Leave out a section with
-nothing real to say, except Acceptance criteria, Success metrics,
-Out-of-scope, Relevant Files and Tasks.
+nothing real to say, except Acceptance criteria, Out-of-scope, Relevant Files
+and Tasks.
 
 ## docs/brief/<slug>/brief.md
 
@@ -41,7 +41,7 @@ branch: <base when working directly on it, else feat/<slug>; git only>
 
 ## Success metrics
 
-<how we know it worked; a numeric metric only when one is meaningful>
+<how we know it worked once in use, when the criteria do not already say it>
 
 ## Out-of-scope
 
@@ -95,4 +95,5 @@ Closes: AC3
 
 Every task is a `## T<nn>` heading with its checkboxes directly under it:
 `next` reports the first unchecked box with the `##` heading it sits under,
-and `build --tasks T02` addresses the task by that prefix.
+and `build --tasks T02` addresses the task by that prefix. A preparatory
+cleanup writes `Closes: none`.

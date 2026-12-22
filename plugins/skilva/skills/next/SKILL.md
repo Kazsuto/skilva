@@ -38,6 +38,10 @@ When the user picks a session save, run `scripts/scan.cjs --resume
 Skilva, which picks the skill and keeps its approval gates. A picked spec
 or review goes to Skilva the same way. Next never starts the work.
 
+Before handing a save over, compare it with `git status` and `git log`. Where
+they disagree the repository is right: say the difference in one line and pass
+it on with the save.
+
 ## Board
 
 A review with an unchecked critical point leads the board: say so first.

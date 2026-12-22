@@ -38,7 +38,8 @@ before coding:
 ## Work
 
 - Read the relevant code, fix the cause, change only what was asked and
-  preserve unrelated work.
+  preserve unrelated work. Before writing a helper, a constant or a rule,
+  search for the one the project already has and use it.
 - Work solo. Ask before any delegation, reviews included, even with `-a`, and
   load [steps/delegation.md](steps/delegation.md) once it is approved.
 - Keep a backup and an explicit approval for live data, destructive
@@ -46,6 +47,9 @@ before coding:
   it. Inspect what a command really does instead of trusting its name.
 - Run one build or compiler at a time. A timeout does not prove the process
   ended: check the job before retrying, and stop retrying without new evidence.
+- After two failed fixes of the same bug, stop patching: reproduce it with one
+  command and find the cause before a third, with the `code-debug` skill when
+  it is installed.
 - A finding outside the task (a bug met on the way, a missing capability) gets
   one line in the final report, never silent work.
 - A user stop ends the run.
@@ -55,6 +59,9 @@ before coding:
 - Code: exercise the changed behaviour with the smallest real command or
   scenario, and take the commands from the project's own files. A trivial exit
   code 0 proves nothing.
+- During the work, run only the checks the change touches. Once all the code of
+  the run is written, run once the full check the project's instructions name,
+  or without one its types, linter, tests and build.
 - Permanent new tests: only when the spec or the project rules ask for them,
   otherwise ask first.
 - Data migration: a backup and a run on a real copy.

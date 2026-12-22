@@ -25,8 +25,10 @@ with a recommended answer. With no request, ask what result the user wants.
 | to go on now with a fresh context | `nap` |
 | to stop here and keep the thread, or to log progress | `save` |
 
-A bug or a large change does not call for a brief by itself. For advice only,
-answer, name the shortest path and stop without changing anything.
+A bug or a large change does not call for a brief by itself. A hard bug goes
+through the `code-debug` skill when it is installed, otherwise through `build`.
+For advice only, answer, name the shortest path and stop without changing
+anything.
 
 ## Run
 

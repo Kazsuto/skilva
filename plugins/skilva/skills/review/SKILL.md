@@ -55,11 +55,10 @@ exist there, use the current one and say so in the report.
 Launch one reader per angle, in parallel, read-only, through the harness
 adapter in references/harness.md. Each receives: the scope (paths, or the diff
 file to read in full first), the angle's instructions from references/angles.md, the
-text of the project's review rules, the user's worry, and the planned work
-when the angle is consistency. Do not
-suggest findings to them. Each returns only a JSON
-array of `{severity, file, line, issue, evidence, fix_skill}`, where
-`severity` is `critical`, `major` or `minor` and `fix_skill` is `build`,
+text of the project's review rules, the user's worry, and the planned work, its
+task list included, when the angle is consistency. Do not suggest findings to
+them. Each returns only a JSON array of
+`{severity, file, line, issue, evidence, fix_skill}`, where `severity` is `critical`, `major` or `minor` and `fix_skill` is `build`,
 `brief` or `propose`. With a diff scope, readers return only what the diff
 introduces, deletions included: the unchanged code is read as context, never
 reported.
@@ -78,9 +77,11 @@ The lead checks every finding before the report:
   back to search without retrying it;
 - reproduce with an existing command or a disposable check when cheap;
 - apply the project's review rules to its severity, and drop what they skip;
+- for a confirmed critical or major point, search once for the same mistake
+  elsewhere: places in the scope join the same point;
 - with a diff scope, a real bug the diff did not introduce goes to the "Already
-  there before" list of the report, five at most, without a checkbox. Do not
-  search for them: keep the ones met on the way.
+  there before" list of the report, five at most, without a checkbox. Apart
+  from that one search, do not look for them: keep the ones met on the way.
 
 Merge the findings that share one cause into one point. Mark each point
 `confirmed` or `probable` with its proof, or drop it. Count the dropped ones;
@@ -126,10 +127,12 @@ Before that closing question, offer in one line, when it applies:
 
 - no `REVIEW.md`, and no earlier report in `docs/review/`: to write one from
   what the project and this review show;
-- a `REVIEW.md`, and a confirmed point of a kind an earlier report already
-  has, which no rule covers: to add that rule, quoted in full.
+- a confirmed point of a kind an earlier report already has: a check the
+  machine runs (test, linter rule, CI) when one can catch it, for `build` to
+  add; otherwise, with a `REVIEW.md` that does not cover it, the rule to add
+  there, quoted in full.
 
-Only on the user's yes, read
+Only on the user's yes to `REVIEW.md`, read
 [references/review-rules.md](references/review-rules.md), write the file and
 leave it uncommitted for the user to read.
 

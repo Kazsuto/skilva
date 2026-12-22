@@ -83,7 +83,8 @@ the task table and code identifiers.
   recommendation and impact, one or two sentences each. Write it last.
 - **5**: a table, one line per option and why not. The status quo counts. Under
   it, the source of each external fact used: link or Context7 ID, and version.
-- **6**: what changes, concretely: files, modules, contracts, failure handling.
+- **6**: what changes, concretely: files, modules, contracts, who may call what
+  and on whose data, failure handling.
 - **7**: what this costs, how to go back, and what is still unverified. In
   `short` and `standard`, open questions live here too.
 - **8**: each question with who answers it, and by when or before which task.
@@ -106,7 +107,9 @@ drop the column. Under the table, give the check that proves each task.
 
 Effort: XS up to 2 hours, S 2 to 4 hours, M one day, L 2 to 3 days. Beyond 3
 days, split the task into parts that can each be built, checked and reviewed on
-their own.
+their own. A large mechanical change (a rename, a replaced interface) splits
+this way: add the new beside the old, migrate in batches, then remove the old,
+with the project working after each task.
 
 ## Diagrams
 

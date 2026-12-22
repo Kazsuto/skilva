@@ -28,7 +28,9 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
    language, specific: paths, branch, task ids, issue numbers, commands.
    The next agent remembers nothing of this session: what is neither here nor
    in a file is lost. Write only what the conversation or a command shows, and
-   point to files instead of copying them. Omit an empty field.
+   point to files instead of copying them. Never write the value of a password
+   or a key, nor someone else's personal data: say where it is kept. Omit an
+   empty field.
    - `done`: the result, what was checked and what was not.
    - `left`: what is unfinished, open errors, uncommitted files and why.
    - `next`: the first action, then the order, and how to know it is finished.

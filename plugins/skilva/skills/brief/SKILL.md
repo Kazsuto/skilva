@@ -11,14 +11,19 @@ then stop. The brief stays silent on architecture and never implements.
 
 ## Interview
 
-Read the request, the project instructions and any existing brief for this
-feature first: resume and update it, never duplicate it. Then ask only for the
+Read the request, the project instructions, `GLOSSARY.md` when there is one,
+and any existing brief for this feature first: use the glossary's words, and
+resume and update an existing brief, never duplicate it. Then ask only for the
 product decisions still missing: user, problem, scope, constraints, edge and
 error cases, observable success. Group related questions, use the runtime's
 question form when there is one, and give a recommended answer with each. Then
 end the turn and write no file until the answers arrive: a draft built on
-guesses steers them. Stop asking once scope and observable success are clear. A
-small usability change needs no numeric metric.
+guesses steers them. Stop asking once scope and observable success are clear.
+
+For each action that changes data, money or rights, the criteria say who may do
+it and what happens when it is refused, interrupted or run twice. Take the safe
+answer yourself and list it as an assumption; ask only when it changes the
+product.
 
 With `-a`, take the recommended answers instead of asking and record each one
 as an assumption. `-a` grants no external permission.
@@ -28,7 +33,9 @@ as an assumption. `-a` grants no external permission.
 Write `docs/brief/<slug>/brief.md` and `tasks.md` from
 [references/brief-template.md](references/brief-template.md), one folder per
 feature. Derive the tasks from the acceptance criteria, as many as the work
-needs: every criterion is closed by at least one task.
+needs: every criterion is closed by at least one task. Each task leaves
+something that can be seen working from end to end and fits in one session. A
+preparatory cleanup, when needed, is its own first task.
 
 `Boundary` lists the paths this feature owns and those it must not touch,
 which is what makes two briefs safe to run at the same time. It is not a file

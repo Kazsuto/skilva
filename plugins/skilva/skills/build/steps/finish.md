@@ -39,9 +39,10 @@ left. Then:
   whole path, return to it instead: it runs the review in this session.
 - Work branch: give the PR command ready to run, and create it only on the
   user's go: `gh pr create --base <base> --head <branch>`, Conventional Commits
-  title, body in English with what changed and how it was verified. Graphite
-  repositories use `gt submit`; without an authenticated `gh`, print the branch,
-  base, title and body. A PR the user declined is not offered again.
+  title, body in English with what changed, how it was verified, what could
+  break and how to go back. Graphite repositories use `gt submit`; without an
+  authenticated `gh`, print the branch, base, title and body. A PR the user
+  declined is not offered again.
 
 Anything incomplete stays `in_progress`, with what is missing in the report.
 
