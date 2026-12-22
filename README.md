@@ -8,9 +8,35 @@ Nine skills for Claude Code and Codex that take a project from idea to reviewed 
 
 **Why "Skilva"?** It blends *skill* with *silva*, the Latin word for forest. Each skill is a tree: it has its own job and grows at its own pace. Together they form a forest, where each step of a project leads to the next.
 
+## Requirements
+
+**Windows.** Skilva is developed and set up for Windows. macOS and Linux are untested.
+
+| Tool | Needed for | Without it |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org) 22.13 or later, and Git | Activity tracking, `save`, `next` and `nap` | Required |
+| [Exa](https://exa.ai/docs/get-started/exa-mcp), a search engine built for AI | `websearch`, and the other skills when they check a fact online | Your agent's built-in search takes over, with fewer filters and no research agent |
+| [Context7](https://context7.com), up-to-date library documentation | `propose` and `websearch`, to read the docs of a library or framework | `websearch` looks for the docs instead |
+
+Exa and Context7 are strongly recommended. Skilva does not install them.
+
+**Set up Exa.** Connect this address as an MCP server (a link that gives your agent extra tools). It turns on every tool `websearch` uses, advanced search included:
+
+```text
+https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa,agent_tools&login
+```
+
+You sign in to Exa in the browser, and searches use your Exa credits.
+
+**Set up Context7.** Install its command-line tool, then add the official [`context7-cli` skill](https://github.com/upstash/context7/tree/master/skills/context7-cli) to your agent. Skilva looks for a skill with that exact name.
+
+```bash
+npm install -g ctx7@latest
+```
+
 ## Installation
 
-You need [Node.js](https://nodejs.org) and Git. If you use the Arsenal plugins, disable them first: both kits write to the same activity file.
+If you use the Arsenal plugins, disable them first: both kits write to the same activity file.
 
 **Claude Code**
 
@@ -57,7 +83,6 @@ The full path is `brief`, `propose`, `build`, then `review`. A small, clear requ
 ## Good to know
 
 - **Activity tracking:** in a Git project, Skilva logs changed files in `.claude/trace.md`. The file stays on your machine and Git ignores it.
-- **`websearch`** works best with the [Exa server](https://exa.ai/docs/get-started/exa-mcp), a search engine built for AI, and falls back to your agent's built-in search without it. To turn on every tool, advanced search included, connect it with this address: `https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa,agent_tools&login`. Searches use your Exa credits.
 - **`nap`** opens the new session itself in the Claude desktop app. When the app refuses, it gives you the command to run.
 
 ## Tests
