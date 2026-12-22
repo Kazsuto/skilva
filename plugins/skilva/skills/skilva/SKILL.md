@@ -114,8 +114,7 @@ Render scripts/render.py only for `--html` or an explicit request. Mark ready
 when approved; a roadmap request alone does not authorize implementation.
 
 `-a` permits explicit assumptions, not new permissions; `--no-agents` stays solo.
-Any delegation requires consent, references/agent-contracts.md and the matching
-adapter; at most three independent read-only units, no nested delegation.
-Explicit `--install-codex-agents` and matching
-`--uninstall-*` actions use scripts/install_agents.py with backups, then stop.
-Never install agents as a side effect of routing.
+Any delegation requires consent and uses the harness's own agents: at most
+three independent read-only units, no nested delegation.
+Write commands in the harness syntax: `/skilva:build` in Claude Code, where
+`/build` is unknown, `$build` in Codex.

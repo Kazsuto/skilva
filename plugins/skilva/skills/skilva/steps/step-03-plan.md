@@ -12,7 +12,7 @@ status: draft
 created: <date>
 updated: <date>
 stepsCompleted: [0, 1, 2, 3]
-resume_cmd: "<adapter-formatted resume command>"
+resume_cmd: "<resume command in the harness syntax>"
 execution_trace: <single-line JSON array, optional>
 ---
 
@@ -39,8 +39,9 @@ execution_trace: <single-line JSON array, optional>
 
 Translate prose and headings to the conversation language; retain section
 numbers and frontmatter keys. Omit an empty execution_trace. Keep optional
-sections short rather than inventing research or diagrams. Use the active
-runtime's actual resume syntax; load an adapter only when needed.
+sections short rather than inventing research or diagrams. The resume
+command is `/skilva:skilva -r <slug>` in Claude Code, `$skilva -r <slug>` in
+Codex.
 
 The current SKILL.md owns the workflow policy. User consent is required
 before any agent, reviewer or advisor. No automatic validation sessions

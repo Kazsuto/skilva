@@ -1,11 +1,9 @@
 import contextlib
 import importlib.util
 import io
-import json
 import subprocess
 import sys
 import tempfile
-import tomllib
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -13,9 +11,6 @@ from pathlib import Path
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 SKILL_ROOT = PLUGIN_ROOT / "skills" / "skilva"
 RENDERER = SKILL_ROOT / "scripts" / "render.py"
-INSTALLER = SKILL_ROOT / "scripts" / "install_agents.py"
-REPO_ROOT = PLUGIN_ROOT.parents[1]
-GENERATOR = REPO_ROOT / "scripts" / "gen_agents.py"
 
 
 def frontmatter(path):
@@ -42,16 +37,12 @@ class SkillContractTests(unittest.TestCase):
         self.assertNotIn("allowed-tools", fields)
         self.assertLessEqual(len("skilva"), 64)
 
-    def test_every_step_and_reference_exists(self):
+    def test_every_step_exists(self):
         expected = [
             *(SKILL_ROOT / "steps" / f"step-0{i}-{name}.md"
               for i, name in enumerate((
                   "init", "interview", "research", "plan", "render", "discuss"
               ))),
-            SKILL_ROOT / "references" / "capability-contract.md",
-            SKILL_ROOT / "references" / "agent-contracts.md",
-            *(SKILL_ROOT / "references" / "adapters" / f"{name}.md"
-              for name in ("solo", "claude-code", "codex")),
         ]
         self.assertTrue(all(path.is_file() for path in expected))
 
@@ -62,24 +53,6 @@ class SkillContractTests(unittest.TestCase):
             self.assertEqual(plan.count(f"## {number}."), 1)
         self.assertNotIn("## 7.", plan)
         self.assertIn("execution_trace: <single-line JSON array, optional>", plan)
-
-    def test_every_harness_adapter_can_open_a_worktree_session(self):
-        adapter_dir = SKILL_ROOT / "references" / "adapters"
-        for name in ("claude-code", "codex"):
-            adapter = (adapter_dir / f"{name}.md").read_text(encoding="utf-8")
-            self.assertIn("## Worktree session", adapter, name)
-            self.assertIn("build", adapter, name)
-        solo = (adapter_dir / "solo.md").read_text(encoding="utf-8")
-        self.assertIn("session_launcher: none", solo)
-        contract = (SKILL_ROOT / "references" / "capability-contract.md").read_text(encoding="utf-8")
-        self.assertIn("session_launcher: herdr | tmux | none", contract)
-
-    def test_all_adapters_use_the_canonical_roadmap_schema(self):
-        adapter_dir = SKILL_ROOT / "references" / "adapters"
-        for path in adapter_dir.glob("*.md"):
-            adapter = path.read_text(encoding="utf-8")
-            for number in range(1, 7):
-                self.assertNotIn(f"## {number}.", adapter)
 
 
 class SharedLineTests(unittest.TestCase):
@@ -121,71 +94,13 @@ class ReviewContractTests(unittest.TestCase):
         self.assertEqual(copies, [RENDERER])
 
 
-class AgentContractTests(unittest.TestCase):
-    def test_three_agents_exist_for_every_harness(self):
-        claude = sorted((PLUGIN_ROOT / "agents").glob("skilva-*.md"))
-        codex = sorted((PLUGIN_ROOT / "harness" / "codex").glob("skilva_*.toml"))
-        self.assertEqual(len(claude), 3)
-        self.assertEqual(len(codex), 3)
-
-    def test_claude_agents_are_read_only_and_bounded(self):
-        for path in (PLUGIN_ROOT / "agents").glob("skilva-*.md"):
-            fields, body = frontmatter(path)
-            self.assertIn(fields["model"], {"haiku", "sonnet"})
-            self.assertNotRegex(fields["tools"], r"Write|Edit|Bash")
-            self.assertIn("Never question the user", body)
-
-    def test_codex_agents_parse_and_are_read_only(self):
-        for path in (PLUGIN_ROOT / "harness" / "codex").glob("skilva_*.toml"):
-            data = tomllib.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(data["sandbox_mode"], "read-only")
-            self.assertIn(data["model"], {"gpt-5.6-luna", "gpt-5.6-terra"})
-            self.assertIn("Never question the user", data["developer_instructions"])
-
-
-class GeneratedAgentTests(unittest.TestCase):
-    def test_agent_files_match_their_source(self):
-        spec = importlib.util.spec_from_file_location("gen_agents", GENERATOR)
-        generator = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(generator)
-        expected = generator.outputs()
-        on_disk = {
-            *REPO_ROOT.glob("plugins/*/agents/*.md"),
-            *REPO_ROOT.glob("plugins/*/harness/codex/*.toml"),
-        }
-        self.assertEqual(set(expected), on_disk)
-        for path, text in expected.items():
-            self.assertEqual(
-                path.read_text(encoding="utf-8"), text,
-                f"{path} differs from its source: run scripts/gen_agents.py",
-            )
-
-
-class InstallerTests(unittest.TestCase):
-    def run_installer(self, action, harness, target):
-        result = subprocess.run(
-            [sys.executable, str(INSTALLER), action, harness,
-             "--target-dir", str(target)],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        return json.loads(result.stdout)
-
-    def test_install_is_idempotent_and_uninstall_restores_backup(self):
-        with tempfile.TemporaryDirectory() as directory:
-            target = Path(directory)
-            existing = target / "skilva_product_scout.toml"
-            existing.write_text("user-owned\n", encoding="utf-8")
-
-            first = self.run_installer("install", "codex", target)
-            second = self.run_installer("install", "codex", target)
-            removed = self.run_installer("uninstall", "codex", target)
-
-            self.assertIn(existing.name, first["backed_up"])
-            self.assertEqual(len(second["unchanged"]), 4)
-            self.assertIn(existing.name, removed["restored"])
-            self.assertEqual(existing.read_text(encoding="utf-8"), "user-owned\n")
+class ReviewReaderTests(unittest.TestCase):
+    def test_the_only_agent_is_the_read_only_reader(self):
+        agents = list((PLUGIN_ROOT / "agents").rglob("*.*"))
+        self.assertEqual([path.name for path in agents], ["review-reader.md"])
+        fields, _ = frontmatter(agents[0])
+        self.assertEqual(fields["name"], "review-reader")
+        self.assertEqual(fields["tools"], "Read, Grep, Glob")
 
 
 class RendererTests(unittest.TestCase):

@@ -2,8 +2,7 @@
 
 Resolve the requested outcome from the description and existing conversation.
 Separate advice, documents and implementation; preserve permission limits.
-Explicit install/uninstall flags use scripts/install_agents.py only for the
-chosen harness, then stop. Resolve -r as an existing roadmap, not a new task.
+Resolve -r as an existing roadmap, not a new task.
 Otherwise return to SKILL.md's adaptive clarification and routing rules.
 Create no output directory until the selected skill requires an artifact.
 
