@@ -1,27 +1,57 @@
 ---
 name: nap
-description: Session nap in Claude Code - save where the session stands, clear it, and resume it with next, with no question and no gesture from anyone.
-argument-hint: "[what to continue after the nap]"
+description: Session nap - save where the session stands, then resume the work in a new session, or in this one once cleared with --clear. Use when the user wants to go on with a fresh context.
+argument-hint: "[--clear] [what to continue after the nap]"
 ---
 
 # Nap
 
-The session saves where it stands, empties its context and wakes up fresh on
-the same work. Ask nothing at any step. Resolve `scripts/wake.cjs` from this
-skill's directory.
+The session saves where it stands and the work goes on with a fresh context.
+By default a new session takes over and this one stays readable. With
+`--clear`, this session is emptied instead. Ask nothing at any step.
 
-1. Save with the `save` skill (`skilva:save`), save mode, without its
-   questions and without its closing lines. Text given after `/nap` is the
-   `--next` field, word for word. Without it, write the next step yourself.
-2. Run `node scripts/wake.cjs --detect` (a normal Bash call).
-3. On `none`: end with « Tu peux /clear. » in the conversation language,
-   then `/skilva:next` as the last line. Stop.
-4. Otherwise, as the last tool call of the turn, run `node scripts/wake.cjs`
-   with Bash `run_in_background: true`: only a background Bash sees the
-   session's own terminal. On `paseo`, a normal Bash call instead: it
-   returns at once, so no task ends later in the cleared session. Then end the turn with one line, in the
-   conversation language: « Sieste : je reprends ensuite <next>. »
+## 1. Save
 
-Do nothing after that line. Once the turn ends, the wake-up types `/clear`,
-then `/skilva:next resume`: next resumes the newest save and continues its
-work, with no question.
+Save with the `save` skill (`skilva:save`), save mode, from the session's own
+folder, without its questions and without its closing lines. Text given after
+`/nap`, `--clear` left out, is the `--next` field, word for word. Without it,
+write the next step yourself.
+
+If the save fails, or nothing is left to do, say so and stop here: never invent
+work, and never clear a session that is not saved.
+
+## 2. New session (default)
+
+Needs the Claude app's `mcp__ccd_session__start_session`; load it if it is
+deferred. Call it once, with:
+- `initiation`: `user_asked`; `context`: `fresh`; `use_worktree`: false, since
+  the save is in this folder and Git ignores it;
+- `title`: the next step in a few words, so the name fits the work resumed;
+- `prompt`: "Run skilva:next resume: take up the newest save without asking
+  which one. Its limits and the usual approvals still apply.";
+- `background`: the goal and the user's limits, from the save.
+
+Then move it to top level with `mcp__ccd_session_mgmt__detach_session` and the
+`session_id` returned: nested, it would be archived with this session and
+would wake it at the end of its turns. If that is refused, leave it nested and
+say so. End with a link to the new session, and start nothing if it reports
+back here.
+
+If the tool is missing or refuses, do not retry or look for another way in.
+Say why, then end with « Ouvre une nouvelle session sur ce dossier et lance : »
+in the conversation language and the resume command as the last line:
+`/skilva:next resume` in Claude Code, `$next resume` in Codex.
+
+## 3. Same session (`--clear`)
+
+1. If the next step no longer fits the session's title, rename it with
+   `mcp__ccd_session_mgmt__set_session_title`, when that tool exists.
+2. If background work is still running, say what: clearing would stop it. End
+   as in 4, without clearing.
+3. When `mcp__ccd_session_mgmt__clear_session` exists, say that the session
+   clears itself and give the resume command, then call it with `session_id`
+   "self" as the last tool call.
+4. If it is missing or refuses, end with « Tu peux /clear. » in the
+   conversation language, then the resume command as the last line.
+
+Nothing can restart a cleared session by itself: the user sends the command.

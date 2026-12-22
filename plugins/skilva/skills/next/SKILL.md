@@ -24,7 +24,7 @@ the SessionStart hook prints the same with this instruction after
 `/clear`; elsewhere the user runs next. A first message that already asks for
 something comes first: do it, then recall the pending save in one line.
 
-Invoked with `resume` (the nap wake-up types `/skilva:next resume`), or told
+Invoked with `resume` (`nap` sends `skilva:next resume` to the session it opens), or told
 to resume without a question: no question. Run `scripts/scan.cjs --resume
 <newest save's date>` and hand the whole save to Skilva at once. Without a
 `Next:` line, show the list as above and wait.

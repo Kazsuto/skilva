@@ -399,7 +399,7 @@ if (BANNER && saves.length) {
       `Ask only "On reprend : ${lead.next} ?" (translated) and wait.`,
       `If yes, run: node "${__filename}" "${lead.root}" --resume ${lead.date}, then hand the whole save to Skilva: next is the work, left and remember bind it.`,
       `If no, show this numbered list to the user in their language and ask only "On continue quoi ?" (translated).`,
-      `If the user's message says "skilva:next resume" (nap wake-up), ask nothing: run that resume command and continue at once.`,
+      `If the user's message says "skilva:next resume" (sent by nap), ask nothing: run that resume command and continue at once.`,
     );
   else
     lines.push(

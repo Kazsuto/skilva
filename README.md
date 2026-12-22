@@ -49,7 +49,7 @@ In Codex, replace `/skilva:` with `$`: `$skilva`, `$build`, `$review`.
 | [`review`](plugins/skilva/skills/review/SKILL.md) | Reviews code without changing it | `docs/review/` |
 | [`save`](plugins/skilva/skills/save/SKILL.md) | Records where the session stands before `/clear` | `.claude/trace.md` |
 | [`next`](plugins/skilva/skills/next/SKILL.md) | Picks up what was left open | A list of open work |
-| [`nap`](plugins/skilva/skills/nap/SKILL.md) | Saves, clears the session and resumes on its own | A fresh session at the same point |
+| [`nap`](plugins/skilva/skills/nap/SKILL.md) | Saves, then resumes in a new session, or in this one with `--clear` | A fresh session at the same point |
 | [`websearch`](plugins/skilva/skills/websearch/SKILL.md) | Searches the web | An answer with its sources |
 
 The full path is `brief`, `propose`, `build`, then `review`. A small, clear request goes straight to `build`. A brief or a proposal waits for your approval before it is built.
@@ -58,7 +58,7 @@ The full path is `brief`, `propose`, `build`, then `review`. A small, clear requ
 
 - **Activity tracking:** in a Git project, Skilva logs changed files in `.claude/trace.md`. The file stays on your machine and Git ignores it.
 - **`websearch`** needs the [Exa server](https://exa.ai/docs/get-started/exa-mcp), a search engine built for AI.
-- **`nap`** works in Claude Code with Paseo, Herdr or tmux. Elsewhere, it saves and leaves `/clear` to you.
+- **`nap`** opens the new session itself in the Claude desktop app. When the app refuses, it gives you the command to run.
 
 ## Tests
 
@@ -66,8 +66,6 @@ The full path is `brief`, `propose`, `build`, then `review`. A small, clear requ
 python plugins/skilva/tests/test_skilva.py
 node --test plugins/skilva/tests/*.test.cjs
 ```
-
-On Windows, 7 tests of the automatic `nap` wake-up still fail.
 
 ## Origin and licenses
 
