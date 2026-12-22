@@ -19,12 +19,17 @@ unfinished task, and end with its exact command
 ## A spec
 
 It is complete when every acceptance criterion, not only every task, has its
-evidence. Then:
+evidence. Never mark a spec shipped before its last check has passed, in a
+separate command: `next` hides shipped work, so an early marker loses what is
+left. Then:
 
 - Brief: set `status: shipped` and `shipped_at` (ISO timestamp) in `brief.md`,
   and commit it with the last task. The folder stays in the repository: `next`
   hides it, and it keeps the reasons behind the work.
-- Proposal: write `PROPOSAL.shipped` beside it and leave the proposal as is.
+- Proposal: write `PROPOSAL.shipped` beside it, leave the proposal as is, and
+  commit the marker with the last task.
+- Unless `--no-commit`, run `git status` on the spec folder: only `trace.md` may
+  remain uncommitted, on `base` as on a work branch.
 - Large change: suggest in one line a `/skilva:review` in a new session, whose
   fresh context catches more. Never start it.
 - Work branch: give the PR command ready to run, and create it only on the

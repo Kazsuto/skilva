@@ -4,3 +4,5 @@ node_modules/
 *.log
 __pycache__/
 *.pyc
+.claude/trace.md
+.claude/.trace-state

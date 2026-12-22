@@ -24,6 +24,13 @@ to `base` when the project works directly on it) and write both.
   When `<branch>` exists, switch to it, and rebase it on `origin/<base>` only
   when it is behind. Graphite repositories use `gt create`.
 
-Before any switch, commit the in-scope work. Changes that belong to something
-else stay untouched and are reported: never commit, reset or discard them to
-force a switch through.
+Before any switch, commit the in-scope work; an uncommitted spec simply follows
+the switch. Changes that belong to something else stay untouched and are
+reported: never commit, reset or discard them to force a switch through.
+
+## Commit the spec
+
+`brief` and `propose` leave their files uncommitted. Once on `branch`, even
+when it is `base`, and before the first task, commit the spec folder, and the
+source brief of a proposal, when `git status` shows them untracked or modified.
+Leave `trace.md` out. `--no-commit` skips this.

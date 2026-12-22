@@ -45,6 +45,8 @@ It runs the changed behaviour itself and reports the evidence. New permanent tes
 
 Each finished task is one commit, pushed on the work branch (`branch` in the brief, created from `origin/<base>`). When the brief sets `branch` to `base`, it stays there, opens no PR, and pushes only on your request or the project's rules.
 
+`brief` and `propose` do not commit their files, so `build` commits them on that branch before the first task. The `PROPOSAL.shipped` marker is committed with the last one.
+
 A complete brief becomes `status: shipped` and stays in the repository. `build` then gives the PR command and creates the PR only on your go. Once you report the merge, it updates `base` with a fast-forward only, then removes the worktree and the work branch; any refusal from Git is reported, never forced.
 
 ## Two specs at once
