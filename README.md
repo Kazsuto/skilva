@@ -57,7 +57,7 @@ The full path is `brief`, `propose`, `build`, then `review`. A small, clear requ
 ## Good to know
 
 - **Activity tracking:** in a Git project, Skilva logs changed files in `.claude/trace.md`. The file stays on your machine and Git ignores it.
-- **`websearch`** needs the [Exa server](https://exa.ai/docs/get-started/exa-mcp), a search engine built for AI.
+- **`websearch`** works best with the [Exa server](https://exa.ai/docs/get-started/exa-mcp), a search engine built for AI, and falls back to your agent's built-in search without it. To turn on every tool, advanced search included, connect it with this address: `https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa,agent_tools&login`. Searches use your Exa credits.
 - **`nap`** opens the new session itself in the Claude desktop app. When the app refuses, it gives you the command to run.
 
 ## Tests
