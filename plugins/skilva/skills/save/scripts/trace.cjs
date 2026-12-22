@@ -6,7 +6,7 @@
 //   --read [n]    Print the last n entries (the /save reader).
 //   done <what>   Manual entry with the intent the mechanical hook can't infer.
 //   save ...      End-of-session save that next offers to resume.
-//   resume <date> Mark a save as taken up.  saves [--all]: list them as JSON.
+//   saves [--all] List the saves as JSON (next's scan.cjs marks one resumed).
 // Zero dependencies. Mechanical mode never calls the model.
 
 const fs = require("fs");
@@ -79,6 +79,7 @@ function loadState() {
 
 function saveState(state) {
   fs.mkdirSync(TRACE_DIR, { recursive: true });
+  keepPrivate();
   fs.writeFileSync(STATE_FILE, JSON.stringify(state));
 }
 
@@ -103,6 +104,7 @@ function inferContext(files) {
 
 function ensureLedger() {
   fs.mkdirSync(TRACE_DIR, { recursive: true });
+  keepPrivate();
   if (!fs.existsSync(TRACE_FILE)) {
     fs.writeFileSync(
       TRACE_FILE,
@@ -166,8 +168,7 @@ function runHook() {
   const commits = commitsSince(state.head);
 
   // always advance the snapshot so a later revert/commit is detected as a change.
-  // merge, never overwrite: the digest cursor lives in the same state file.
-  saveState({ ...state, files: cur, head });
+  saveState({ files: cur, head });
 
   const recent = commits.slice(-MAX_COMMITS);
   if (commits.length > recent.length) {
@@ -231,10 +232,11 @@ function runDone(rest) {
 const SAVE_FIELDS = ["done", "left", "next", "remember", "planned"];
 const SAVE_HEADER = /^### save (\S+) \| branch (.*?) \| status: (\w+)\s*$/;
 
-// Saves are private to this machine. .git/info/exclude is local and never
+// The ledger is private to this machine. .git/info/exclude is local and never
 // shared, so the project's .gitignore stays untouched.
 function keepPrivate() {
-  if (git("check-ignore -q .claude/trace.md") !== null) return;
+  // --no-index: a ledger already tracked must not add these lines on every turn.
+  if (git("check-ignore -q --no-index .claude/trace.md") !== null) return;
   const rel = (git("rev-parse --git-path info/exclude") || "").trim();
   if (!rel) return;
   const file = path.resolve(ROOT, rel);
@@ -261,16 +263,25 @@ function parseSaves(text) {
 
 function runSave(rest) {
   const fields = {};
-  for (let i = 0; i < rest.length; i++) {
-    const key = rest[i].replace(/^--/, "");
-    if (SAVE_FIELDS.includes(key)) fields[key] = (rest[++i] || "").replace(/\s+/g, " ").trim();
+  // Refuse what would be dropped, before the older saves are closed.
+  const refuse = (why) => {
+    process.stderr.write(`Nothing saved: ${why}. Fields, once each: ${SAVE_FIELDS.map((f) => `--${f}`).join(" ")}\n`);
+    process.exit(1);
+  };
+  const fieldOf = (arg) => SAVE_FIELDS.find((f) => arg === `--${f}`);
+  for (let i = 0; i < rest.length; i += 2) {
+    const key = fieldOf(rest[i]);
+    const value = rest[i + 1];
+    if (!key) refuse(`unknown field "${rest[i]}"`);
+    if (key in fields) refuse(`--${key} given twice`);
+    if (value === undefined || fieldOf(value)) refuse(`--${key} has no value`);
+    fields[key] = value.replace(/\s+/g, " ").trim();
   }
   if (!fields.done && !fields.next) {
     process.stderr.write('Usage: trace.cjs save --done "<what>" --next "<a ; b>" [--left ..] [--remember ..] [--planned ..]\n');
     process.exit(1);
   }
   ensureLedger();
-  keepPrivate();
   const branch = (git("branch --show-current") || "").trim() || "-";
   // The new save carries forward what is left. Older open saves on this branch
   // are never resumed explicitly, so close them here or they pile up.
@@ -290,26 +301,6 @@ function runSave(rest) {
   process.exit(0);
 }
 
-function runResume(date) {
-  let text;
-  try {
-    text = fs.readFileSync(TRACE_FILE, "utf8");
-  } catch {
-    process.exit(1);
-  }
-  const target = `### save ${date} |`;
-  const out = text
-    .split("\n")
-    .map((l) => (l.startsWith(target) ? l.replace(/status: open\s*$/, "status: resumed") : l));
-  if (out.join("\n") === text) {
-    process.stderr.write(`No open save ${date}\n`);
-    process.exit(1);
-  }
-  fs.writeFileSync(TRACE_FILE, out.join("\n"));
-  process.stdout.write(`Resumed ${date}\n`);
-  process.exit(0);
-}
-
 function runSaves(all) {
   let text = "";
   try {
@@ -320,37 +311,13 @@ function runSaves(all) {
   process.exit(0);
 }
 
-// Memory feed: append entries not yet digested to the .remember/ buffer so the
-// session ledger survives a /clear. Consumer side, decoupled from the writer.
-// Best-effort: SessionEnd can miss on /clear, and a manual /save stays the
-// reliable path. No-op when there is no .remember/ directory.
-function runDigest() {
-  const remDir = path.join(ROOT, ".remember");
-  if (!fs.existsSync(remDir)) process.exit(0);
-  let text;
-  try {
-    text = fs.readFileSync(TRACE_FILE, "utf8");
-  } catch {
-    process.exit(0);
-  }
-  const entries = text.split("\n").filter((l) => l.startsWith("- ["));
-  const state = loadState();
-  const fresh = entries.slice(state.digested || 0);
-  if (fresh.length === 0) process.exit(0);
-  fs.appendFileSync(path.join(remDir, "now.md"), `\n## trace digest ${now()}\n${fresh.join("\n")}\n`);
-  saveState({ ...state, digested: entries.length });
-  process.exit(0);
-}
-
 const argv = process.argv.slice(2);
 if (argv[0] === "--hook") runHook();
-else if (argv[0] === "--digest") runDigest();
 else if (argv[0] === "--read") runRead(parseInt(argv[1], 10) || 10);
 else if (argv[0] === "done") runDone(argv.slice(1));
 else if (argv[0] === "save") runSave(argv.slice(1));
-else if (argv[0] === "resume") runResume(argv[1]);
 else if (argv[0] === "saves") runSaves(argv.includes("--all"));
 else {
-  process.stderr.write("Usage: trace.cjs --hook | --digest | --read [n] | done <what> [...] | save [...] | resume <date> | saves [--all]\n");
+  process.stderr.write("Usage: trace.cjs --hook | --read [n] | done <what> [...] | save [...] | saves [--all]\n");
   process.exit(1);
 }

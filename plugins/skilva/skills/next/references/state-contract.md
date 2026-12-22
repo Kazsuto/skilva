@@ -52,16 +52,16 @@ instead of two.
 
 | Field | Set by | Values |
 |-------|--------|--------|
-| `status` | propose (Draft -> Review -> Accepted), build (-> shipped) | `Draft`, `Review`, `Accepted`, `Rejected`, `shipped` |
+| `status` | propose (Draft -> Review -> Accepted) | `Draft`, `Review`, `Accepted`, `Rejected` |
 | `next_action` | propose at finalize | one line |
 | `resume_cmd` | propose at finalize | `/build <path>/PROPOSAL.md` |
 | `source_brief` | propose at init, when a sibling brief exists | `docs/brief/<slug>/` |
 
-PROPOSAL.md is otherwise immutable. The only mutation build makes is the `status` flip to `shipped` on finish; if that immutability must be absolute, build instead writes a sibling `PROPOSAL.shipped` marker and the scanner treats its presence as shipped.
+Once accepted, PROPOSAL.md is immutable: build never edits it, task boxes included. On finish it writes a sibling `PROPOSAL.shipped` marker, which the scanner reads as shipped. A legacy `status: shipped` still counts.
 
 ## The loop
 
-build closes the loop at finish: a `shipped` run flips the upstream `status`, which removes the item from the board on the next scan. A `halted`/paused run stamps `status: in_progress` + `resume_cmd: /build -r <artifact>`. This is what prevents a stale "ready"/"Accepted" item from lingering after the work is done.
+build sets a brief `in_progress` when it starts. At finish it sets the brief `shipped`, or writes the proposal's marker, which removes the item from the board on the next scan. This is what prevents a stale "ready"/"Accepted" item from lingering after the work is done.
 
 ## Buckets (how the scanner classifies)
 
@@ -74,9 +74,8 @@ build closes the loop at finish: a `shipped` run flips the upstream `status`, wh
 
 | Source | Read from | Open while |
 |--------|-----------|------------|
-| session save | `### save <date> \| branch <b> \| status: open` blocks in `.claude/trace.md` | `status: open`; `scan.cjs --resume <date>` sets `resumed`; a new save sets older open saves on its branch `superseded` |
+| session save | `### save <date> \| branch <b> \| status: open` blocks in `.claude/trace.md` | `status: open`; `scan.cjs --resume <date>` sets `resumed`; a new save sets older open saves on its branch `superseded`. With no open save, a `resumed` one that no newer save followed is recalled on the board, never in `--banner` |
 | review report | `docs/review/<date>-<slug>/report.md`, `type: review` | one point checkbox is unchecked |
-| issue | `gh issue list --label arsenal --state open`, only when `origin` is on GitHub and never in `--banner` | open on GitHub |
 
 The resume list puts open saves first, newest first, then open specs and
-reviews, then issues.
+reviews. A review with an unchecked `[critical]` point comes before every spec.

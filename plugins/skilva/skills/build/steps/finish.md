@@ -2,8 +2,9 @@
 
 ## A task
 
-Tick its boxes in `tasks.md` in the same commit, and update its row when a
-`trace.md` exists. When the work changes something a later task relies on (a
+Tick its boxes in `tasks.md` in the same commit. Never tick or edit a
+`PROPOSAL.md`: its commits show the progress. Update the row of a `trace.md`
+when one exists. When the work changes something a later task relies on (a
 behaviour, an interface, a decision settled on the way), write it there for a
 reader with no memory of this session.
 

@@ -30,7 +30,7 @@ The state already exists, in the artifacts the pipeline writes:
 
 - `brief` writes `docs/brief/<slug>/brief.md` with a `status` (and `tasks.md` with checkboxes).
 - `propose` writes `PROPOSAL.md` with a `status`.
-- `build` flips that `status` to `shipped` when it finishes, and reconciles the `tasks.md` checkboxes from its run trace so the board's count is current, not a stale 0/N.
+- `build` ticks `tasks.md` as it goes and, when it finishes, sets the brief to `shipped` or writes `PROPOSAL.shipped` beside the proposal.
 
 So "what is left" is not a note you keep up to date. It is **computed** from those statuses, every time you ask. Nothing to maintain, nothing to drift.
 
@@ -107,9 +107,9 @@ The durability comes from the **continuous writes** (the status is always curren
 
 `hooks/hooks.json` registers one hook:
 
-- **Event:** `SessionStart` (fires on startup, resume, after `/clear`, and after compaction).
-- **Action:** runs `scan.cjs --banner`, which prints up to three open items as plain text.
-- **Effect:** that text is added to context before your first prompt. No file to read, no command to type. Silent when there is nothing open.
+- **Event:** `SessionStart` (fires on startup and after `/clear`, not on resume or compaction).
+- **Action:** runs `scan.cjs --banner`, which prints the open saves and work as plain text, up to three items when there is no save.
+- **Effect:** that text is added to context before your first prompt. No file to read, no command to type. A first message that already asks for something is done first; the pending save is only recalled in one line. Silent when there is nothing open.
 
 It prints **raw text** to stdout on purpose, so it coexists with other raw-text SessionStart hooks (a JSON `additionalContext` shape mixed with a raw-text hook on the same event can drop one of them, see anthropics/claude-code #53682).
 
@@ -141,7 +141,7 @@ OPEN (ready to act):
 Next: /skilva:build -r docs/brief/oauth-login
 ```
 
-Ranking is `in_progress` first, then `ready` / `Accepted`, then alphabetical. The `Next:` line is a deterministic pick, not a judgment of importance: it does not know your priorities, only the lifecycle order.
+Ranking is a review with an unchecked critical point first, then `in_progress`, then `ready` / `Accepted`, then alphabetical. The `Next:` line is a deterministic pick, not a judgment of importance: it does not know your priorities, only the lifecycle order.
 
 ---
 
@@ -183,5 +183,6 @@ node scan.cjs <repoA> <repoB>  # one board across several repos at once
 ## Honest caveats
 
 - **Stale items.** Anything historically marked `ready` / `Accepted` but already built shows as open until reconciled (set its `status: shipped` once). New work closes the loop on its own via `build`.
-- **Per repo by default.** The scan covers the current repo; pass extra roots to include sibling repos in one board.
+- **A resumed save leaves the list.** If that session stopped before a new save, `/skilva:next` still shows it as `Last resumed, no save since`, even when the work was finished.
+- **Per repo by default.** The scan covers the current repo, from any of its folders; pass extra roots to include sibling repos in one board.
 - **Priority is yours.** `Next:` follows the lifecycle order, not importance. It points at *a* valid next step, not necessarily *the* most urgent one.

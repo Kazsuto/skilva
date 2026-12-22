@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const test = require("node:test");
 
 const scanner = path.join(__dirname, "../skills/next/scripts/scan.cjs");
@@ -76,4 +76,87 @@ test("reads artifacts saved with Windows line endings", () => {
   assert.equal(out.top?.name, "Demo");
   assert.equal(out.top.path, "docs/brief/demo/brief.md");
   assert.equal(out.saves[0].next, "T02");
+});
+
+const tracer = path.join(__dirname, "../skills/save/scripts/trace.cjs");
+const run = (cwd, script, ...argv) => execFileSync(process.execPath, [script, ...argv], { cwd, encoding: "utf8" });
+
+function repo(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "skilva-repo-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q", "-b", "main"], { cwd: root });
+  return root;
+}
+
+test("the banner lets a first message that already asks for something go first", (t) => {
+  const root = repo(t);
+  run(root, tracer, "save", "--done", "a", "--next", "b", "--planned", "later");
+  const out = run(root, scanner, "--banner", "--claude-code");
+  assert.match(out, /already asks for something.*do that first/);
+  assert.ok(out.indexOf("already asks") < out.indexOf("Ask only"));
+  assert.match(out, /planned: later/);
+});
+
+test("finds the saves from a subdirectory", (t) => {
+  const root = repo(t);
+  run(root, tracer, "save", "--done", "a", "--next", "finish b");
+  fs.mkdirSync(path.join(root, "src"));
+  assert.match(run(path.join(root, "src"), scanner), /^Next: finish b/);
+});
+
+test("puts a review with an unchecked critical point first", (t) => {
+  const root = repo(t);
+  const put = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  };
+  const report = (mark) => `---\ntype: review\ntitle: Login\n---\n- [${mark}] R01 [critical] x\n- [ ] R02 [minor] y\n`;
+  put("docs/brief/demo/brief.md", "---\ntitle: Demo\nstatus: in_progress\n---\n");
+  put("docs/review/r/report.md", report(" "));
+  const first = () => JSON.parse(run(root, scanner, "--json")).top;
+  assert.equal(first().name, "Login");
+  assert.equal(first().progress, "0/2 points, 1 critical");
+  put("docs/review/r/report.md", report("x"));
+  assert.equal(first().name, "Demo");
+});
+
+test("the ledger is ignored by git from the hook's first write, once", (t) => {
+  const root = repo(t);
+  run(root, tracer, "--hook");
+  fs.writeFileSync(path.join(root, "a.txt"), "x");
+  run(root, tracer, "--hook");
+  const git = (...argv) => execFileSync("git", argv, { cwd: root, encoding: "utf8" });
+  assert.equal(git("status", "--short", "-uall"), "?? a.txt\n");
+  git("add", "-f", ".claude/trace.md");
+  run(root, tracer, "--hook");
+  const exclude = fs.readFileSync(path.join(root, ".git/info/exclude"), "utf8");
+  assert.equal(exclude.match(/trace\.md/g).length, 1);
+});
+
+test("recalls a resumed save on the board until a newer one, never in the banner", (t) => {
+  const root = repo(t);
+  run(root, tracer, "save", "--done", "a", "--next", "long task");
+  const [{ date }] = JSON.parse(run(root, tracer, "saves"));
+  run(root, scanner, "--resume", date);
+  assert.match(run(root, scanner), /Last resumed, no save since.*long task/);
+  assert.equal(run(root, scanner, "--banner"), "");
+  run(root, tracer, "save", "--done", "finished");
+  assert.doesNotMatch(run(root, scanner), /Last resumed/);
+});
+
+test("refuses a save that would drop a field, and leaves the open one alone", (t) => {
+  const root = repo(t);
+  run(root, tracer, "save", "--done", "a", "--next", "b");
+  for (const [bad, why] of [
+    [["--todo", "x"], /unknown field "--todo"/],
+    [["--remember", "x", "--remember", "y"], /--remember given twice/],
+    [["--left", "--next", "x"], /--left has no value/],
+    [["--left"], /--left has no value/],
+  ]) {
+    const out = spawnSync(process.execPath, [tracer, "save", "--done", "c", ...bad], { cwd: root, encoding: "utf8" });
+    assert.equal(out.status, 1);
+    assert.match(out.stderr, why);
+  }
+  const saves = JSON.parse(run(root, tracer, "saves", "--all"));
+  assert.deepEqual(saves.map((s) => [s.done, s.status]), [["a", "open"]]);
 });

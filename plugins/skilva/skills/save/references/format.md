@@ -16,7 +16,7 @@ One line per work block, newest at the bottom:
 - [<context>] <iso-date> | done: <what> | files: <paths> | status: <s>
 ```
 
-- `context` - `brief:<slug>` | `propose:<NNNN>` | `<top-dir>` | `chat`. Inferred from
+- `context` - `brief:<slug>` | `proposal:<NNNN>` | `<top-dir>` | `chat`. Inferred from
   the changed paths (a change under `docs/brief/<slug>/` -> `brief:<slug>`, etc.).
 - `what` - mechanical entries say `edited N files`; manual entries carry the
   intent the user gave, optionally prefixed with a stable id (`1.2`, `T03`).
@@ -64,14 +64,15 @@ for the board, this ledger for "what moved lately".
 - left: <what is not finished>
 - next: <first action ; second action>
 - remember: <decision or failed approach the next session needs>
-- planned: <brief:slug, proposal:NNNN, issue #N, review:slug>
+- planned: <idea set aside for later that no file records yet>
 ```
 
-Empty fields are omitted. `status` goes `open` -> `resumed` through
-`trace.cjs resume <iso-date>`, which `next` calls once the user picks it.
+Empty fields are omitted. An unknown field, a field given twice or one without
+a value is refused, and nothing is written. `status` goes `open` -> `resumed` through
+`scan.cjs --resume <iso-date>`, which `next` calls once the user picks it.
 A new save sets the older open saves on the same branch to `superseded`:
 the newest one carries forward what is left, so only it stays open.
-`trace.cjs saves [--all]` lists them as JSON, newest first. On the first
-save the script adds `.claude/trace.md` and `.claude/.trace-state` to
+`trace.cjs saves [--all]` lists them as JSON, newest first. On its
+first write the script adds `.claude/trace.md` and `.claude/.trace-state` to
 `.git/info/exclude`: the ledger is private to the machine and never
 committed, while the project's `.gitignore` stays untouched.

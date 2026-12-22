@@ -14,11 +14,9 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
 
 1. Gather, without asking: this conversation; `git log` since the last save
    (`node scripts/trace.cjs saves --all` gives its date); `git status
-   --short`; planned work: briefs (`docs/brief/*/brief.md`) and proposals
-   (`docs/proposals/*/PROPOSAL.md`) not shipped or superseded, review reports
-   (`docs/review/*/report.md`) with unchecked points, and open issues from
-   `gh issue list --label arsenal --state open` when `gh` answers.
-2. Show at most five lines: done, not finished, planned.
+   --short`. Leave out briefs, proposals and review reports: next finds the
+   open ones by itself.
+2. Show at most five lines: done, not finished, set aside.
 3. Ask only what the context cannot answer, one question per message, in
    plain text and the conversation language, then wait:
    - what to continue next session, with your suggestion;
@@ -28,7 +26,18 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
 4. Write it: `node scripts/trace.cjs save --done "…" --left "…" --next "a ;
    b" --remember "…" --planned "…"`. One line per field, in the conversation
    language, specific: paths, branch, task ids, issue numbers, commands.
-   Omit an empty field. The save closes older open saves on the same
+   The next agent remembers nothing of this session: what is neither here nor
+   in a file is lost. Write only what the conversation or a command shows, and
+   point to files instead of copying them. Omit an empty field.
+   - `done`: the result, what was checked and what was not.
+   - `left`: what is unfinished, open errors, uncommitted files and why.
+   - `next`: the first action, then the order, and how to know it is finished.
+   - `remember`: the goal when no file holds it, decisions with their reason,
+     the user's limits and refusals, failed approaches, unconfirmed assumptions.
+   - `planned`: ideas set aside for later that no file records yet.
+
+   The script refuses an unknown or repeated field, or one without a value:
+   fix it and run it again. The save closes older open saves on the same
    branch (`superseded`): carry into it whatever they still left.
 5. End with « Tu peux /clear. » in the conversation language, then the
    resume command as the last line: `next` in the harness syntax

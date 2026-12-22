@@ -11,7 +11,18 @@ const { execSync } = require("child_process");
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
 const roots = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--resume");
-if (roots.length === 0) roots.push(process.cwd());
+if (roots.length === 0) roots.push(repoRoot());
+
+// Same root as the `save` ledger: from a subdirectory, the saves are still found.
+function repoRoot() {
+  for (const show of ["--show-superproject-working-tree", "--show-toplevel"]) {
+    try {
+      const root = execSync(`git rev-parse ${show}`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+      if (root) return root;
+    } catch {}
+  }
+  return process.cwd();
+}
 
 const SKIP = new Set(["node_modules", ".git", "target", "dist", ".next", "vendor"]);
 
@@ -81,6 +92,7 @@ function countTasks(file) {
   let done = 0;
   let inprog = 0;
   let total = 0;
+  let critical = 0;
   let heading = "";
   let headingId = null;
   let next = null;
@@ -103,13 +115,14 @@ function countTasks(file) {
       continue;
     }
     if (/[~-]/.test(mark)) inprog++;
+    if (/\[critical\]/i.test(box[2])) critical++;
     if (!next) {
       next = heading || box[2].trim();
       nextId = headingId;
     }
   }
   if (!total) return null;
-  return { done, inprog, total, next, nextId };
+  return { done, inprog, total, critical, next, nextId };
 }
 
 // Project activity ledger (written by the `save` skill). Parsed best-effort:
@@ -136,6 +149,7 @@ function readTrace(root) {
 const SAVE_HEADER = /^### save (\S+) \| branch (.*?) \| status: (\w+)\s*$/;
 const SAVE_FIELDS = ["done", "left", "next", "remember", "planned"];
 
+// Every save, newest first.
 function readSaves(root) {
   let text;
   try {
@@ -156,7 +170,7 @@ function readSaves(root) {
     if (f && SAVE_FIELDS.includes(f[1])) cur[f[1]] = f[2];
     else if (line.startsWith("#")) cur = null;
   }
-  return saves.filter((s) => s.status === "open").reverse();
+  return saves.reverse();
 }
 
 // Marks a save as taken up once the user picked it, so it is not offered again.
@@ -176,28 +190,6 @@ function resumeSave(root, date) {
   if (out === text) return false;
   fs.writeFileSync(file, out);
   return true;
-}
-
-// Open GitHub issues labelled `arsenal`. Network, so never in --banner.
-// ponytail: only the `arsenal` label; legacy `claude-memory` issues are not listed.
-const ISSUE_TIMEOUT_MS = 4000;
-function readIssues(root) {
-  try {
-    const origin = execSync("git remote get-url origin", { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString();
-    if (!origin.includes("github.com")) return [];
-  } catch {
-    return [];
-  }
-  try {
-    const raw = execSync("gh issue list --label arsenal --state open --limit 10 --json number,title,url", {
-      cwd: root,
-      timeout: ISSUE_TIMEOUT_MS,
-      stdio: ["ignore", "pipe", "ignore"],
-    }).toString();
-    return JSON.parse(raw).map((i) => ({ ...i, repo: path.basename(root) }));
-  } catch {
-    return null;
-  }
 }
 
 // status -> bucket. open = actionable now; wip = still authoring; done = hidden by default.
@@ -260,6 +252,7 @@ function collect(root) {
     let status = shippedMarker ? "shipped" : fm.status || (isRfc ? "Draft" : "draft");
 
     let progress = null;
+    let critical = 0;
     let nextTask = null;
     let nextTaskId = null;
     if (isPrd) {
@@ -275,7 +268,8 @@ function collect(root) {
     if (isReview) {
       const c = countTasks(file);
       status = c && c.done < c.total ? "open" : "done";
-      if (c) progress = `${c.done}/${c.total} points`;
+      critical = c ? c.critical : 0;
+      if (c) progress = `${c.done}/${c.total} points${critical ? `, ${critical} critical` : ""}`;
     }
     const b = bucket(kind, status);
 
@@ -301,7 +295,8 @@ function collect(root) {
       name: fm.feature || fm.title || fm.slug || path.basename(path.dirname(file)),
       status,
       bucket: b,
-      rank: rank(status),
+      // A known critical defect comes before any new work.
+      rank: critical ? -1 : rank(status),
       progress,
       next_task: nextTask,
       next_task_id: nextTaskId,
@@ -328,19 +323,17 @@ if (resumeIdx !== -1) {
 let all = [];
 let trace = [];
 let saves = [];
-let issues = [];
-let issuesFailed = false;
+// Taken up, then no newer save: the session may have stopped halfway.
+let lastResumed = [];
 const BANNER = flags.has("--banner");
 for (const root of roots) {
   const r = path.resolve(root);
   all = all.concat(collect(r));
   trace = trace.concat(readTrace(r));
-  saves = saves.concat(readSaves(r));
-  if (!BANNER) {
-    const found = readIssues(r);
-    if (found === null) issuesFailed = true;
-    else issues = issues.concat(found);
-  }
+  const found = readSaves(r);
+  const openSaves = found.filter((s) => s.status === "open");
+  saves = saves.concat(openSaves);
+  if (!openSaves.length && found[0]?.status === "resumed") lastResumed.push(found[0]);
 }
 all.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
 saves.sort((a, b) => b.date.localeCompare(a.date));
@@ -366,7 +359,7 @@ const done = all.filter((i) => i.bucket === "done");
 if (flags.has("--json")) {
   process.stdout.write(
     JSON.stringify(
-      { saves, open, wip, done, issues, issues_failed: issuesFailed, top: open[0] || null, trace: trace.slice(-20) },
+      { saves, last_resumed: lastResumed, open, wip, done, top: open[0] || null, trace: trace.slice(-20) },
       null,
       2,
     ) + "\n",
@@ -378,41 +371,45 @@ if (flags.has("--json")) {
 // neither open artifact work nor recent trace activity to resurface.
 function saveLines(sv, n) {
   const head = `  ${n}. session ${sv.date} (branch ${sv.branch})`;
-  const body = ["done", "left", "next", "remember"].filter((k) => sv[k]).map((k) => `       ${k}: ${sv[k]}`);
+  const body = SAVE_FIELDS.filter((k) => sv[k]).map((k) => `       ${k}: ${sv[k]}`);
   return [head, ...body];
 }
 
 // The numbered resume list: open saves first, newest first, then open specs
-// and reviews, then issues. Shared by the banner and the board.
-function resumeList(withIssues) {
+// and reviews. Shared by the banner and the board.
+function resumeList() {
   const lines = [];
   let n = 0;
   for (const sv of saves) lines.push(...saveLines(sv, ++n));
   for (const i of open) lines.push(`  ${++n}. ${i.name} [${i.status}]${i.progress ? " " + i.progress : ""} -> ${i.next_command}`);
-  if (withIssues) for (const is of issues) lines.push(`  ${++n}. issue #${is.number} ${is.title} -> ${is.url}`);
   return lines;
 }
 
 if (BANNER && saves.length) {
   const lines = [];
   if (lead) lines.push(`LATEST: ${lead.next} (session ${lead.date}, branch ${lead.branch})`, "");
-  lines.push("RESUME (left by the last sessions):", ...resumeList(false), "");
+  lines.push("RESUME (left by the last sessions):", ...resumeList(), "");
+  lines.push(
+    "INSTRUCTION: if the user's message already asks for something (a task, a question, a command), do that first and",
+    "leave the saves open; only recall the pending save in one line at the end. If it asks for a saved action itself,",
+    "run that save's resume command below, then do it. Otherwise:",
+  );
   if (lead)
     lines.push(
-      `INSTRUCTION: in your first reply, before anything else, ask only "On reprend : ${lead.next} ?" (translated) and wait.`,
-      `If yes, run: node "${__filename}" "${lead.root}" --resume ${lead.date}, then hand that next action to Skilva.`,
+      `Ask only "On reprend : ${lead.next} ?" (translated) and wait.`,
+      `If yes, run: node "${__filename}" "${lead.root}" --resume ${lead.date}, then hand the whole save to Skilva: next is the work, left and remember bind it.`,
       `If no, show this numbered list to the user in their language and ask only "On continue quoi ?" (translated).`,
       `If the user's message says "skilva:next resume" (nap wake-up), ask nothing: run that resume command and continue at once.`,
     );
   else
     lines.push(
-      "INSTRUCTION: in your first reply, before anything else, show this numbered list to the user in their language,",
+      "Show this numbered list to the user in their language,",
       `then ask only "On continue quoi ?" (translated) and wait.`,
     );
   lines.push(
-    `Open issues: ${harnessCommand("/next")}.`,
+    `Full board: ${harnessCommand("/next")}.`,
     `When the user picks a session, run: node "${__filename}" "${roots[0]}" --resume <its date>,`,
-    "then hand its next action to Skilva. Never start the work before the user picks.",
+    "then hand that whole save to Skilva. Never start the work before the user picks.",
   );
   process.stdout.write(lines.join("\n") + "\n");
   process.exit(0);
@@ -451,17 +448,18 @@ function row(i) {
 
 const out = [];
 if (lead) out.push(`Next: ${lead.next} (session ${lead.date}, branch ${lead.branch}; --resume ${lead.date})`, "");
-if (saves.length || issues.length) {
+if (saves.length) {
   out.push("TO RESUME (pick a number):");
-  out.push(resumeList(true).join("\n"));
+  out.push(resumeList().join("\n"));
   out.push("");
 }
-if (issuesFailed) out.push("(GitHub issues not listed: gh unavailable or too slow)\n");
+for (const s of lastResumed)
+  out.push(`Last resumed, no save since (may be finished): ${s.next || s.left || s.done} (session ${s.date}, branch ${s.branch})\n`);
 if (open.length === 0 && wip.length === 0) {
   out.push(
     trace.length
       ? "No open brief/propose work. Recent activity below (from trace)."
-      : "No open brief/propose work found. Nothing to resume.",
+      : `No open brief/propose work found.${lastResumed.length ? "" : " Nothing to resume."}`,
   );
 } else {
   if (open.length) {

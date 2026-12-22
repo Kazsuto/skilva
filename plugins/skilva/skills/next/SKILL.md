@@ -1,39 +1,44 @@
 ---
 name: next
-description: Start a session from what was left - session saves, briefs, proposals, review reports, issues - and ask what to continue. Never resume or implement automatically.
+description: Start a session from what was left - session saves, briefs, proposals, review reports - and ask what to continue. Never resume or implement automatically.
 argument-hint: "[--all] [feature]"
 ---
 
 # Next
 
-Run scripts/scan.cjs from the intended repository, not the launch directory
-by assumption. --json is for tooling; --all includes completed work. In
-Claude Code pass --claude-code, so commands come out callable
-(`/skilva:build`). The scanner recognizes shipped markers as terminal.
+Run scripts/scan.cjs inside the intended repository, any folder of it.
+--json is for tooling; --all includes completed work. In Claude Code pass
+--claude-code, so commands come out callable (`/skilva:build`). The scanner
+recognizes shipped markers as terminal.
 
 ## Resume a session
 
 Next is the start of a session; `save` ends one. When the scan opens with
 a `Next:` line from the newest session save, offer it first: ask only « On
 reprend : <its next> ? » in the conversation language and wait. On yes,
-run `scripts/scan.cjs --resume <its date>` and hand that next action to
-Skilva. On no, or without such a line, show the numbered list of open
-saves, review reports and issues (for each save, what was done and what is
-left), ask only « On continue quoi ? » and wait. In Claude Code and Codex
+run `scripts/scan.cjs --resume <its date>` and hand the whole save to
+Skilva: its `next` line is the work, its `left` and `remember` lines bind it.
+On no, or without such a line, show the numbered list of open saves, specs and
+review reports (for each save, what was done and what is left), ask only « On continue quoi ? » and wait. In Claude Code and Codex
 the SessionStart hook prints the same with this instruction after
-`/clear`; elsewhere the user runs next.
+`/clear`; elsewhere the user runs next. A first message that already asks for
+something comes first: do it, then recall the pending save in one line.
 
 Invoked with `resume` (the nap wake-up types `/skilva:next resume`), or told
 to resume without a question: no question. Run `scripts/scan.cjs --resume
-<newest save's date>` and hand its `next` line to Skilva at once. Without a
+<newest save's date>` and hand the whole save to Skilva at once. Without a
 `Next:` line, show the list as above and wait.
 
 When the user picks a session save, run `scripts/scan.cjs --resume
-<its date>` so it is not offered again, then hand its `next` line to
-Skilva, which picks the skill and keeps its approval gates. A picked spec,
-review or issue goes to Skilva the same way. Next never starts the work.
+<its date>` so it is not offered again, then hand the whole save to
+Skilva, which picks the skill and keeps its approval gates. A picked spec
+or review goes to Skilva the same way. Next never starts the work.
 
 ## Board
+
+A review with an unchecked critical point leads the board: say so first.
+`Last resumed, no save since` is a session that may have stopped halfway:
+check `git status` and `git log` before calling its action finished or not.
 
 Report the most useful open action. Do not re-read every artifact body after
 a sufficient scan. Read a specific artifact only for a requested detail.

@@ -99,7 +99,7 @@ Without the second guard, the hook's own write would dirty the tree, look like n
 - [chat]            2026-06-26T10:02:55Z | done: fixed the porcelain parse off-by-one | files: plugins/skilva/.../trace.cjs | status: shipped
 ```
 
-- **context** - inferred from the changed paths: a change under `docs/brief/<slug>/` becomes `brief:<slug>`, under `docs/proposals/<NNNN>/` becomes `propose:<NNNN>`, otherwise the top-level dir or `chat`.
+- **context** - inferred from the changed paths: a change under `docs/brief/<slug>/` becomes `brief:<slug>`, under `docs/proposals/<NNNN>/` becomes `proposal:<NNNN>`, otherwise the top-level dir or `chat`.
 - **what** - the automatic hook says `edited N files` (it cannot know *why*). A manual entry carries the intent you give it.
 - **status** - the hook always writes `wip`. `shipped` is a claim of *verified done* and only ever comes from a manual entry.
 
@@ -142,19 +142,6 @@ Same name, different scope. Keep them straight:
 
 ---
 
-## Feeding memory
-
-The ledger is the raw record; memory is a consumer. A `SessionEnd` hook appends the not-yet-digested entries to `.remember/now.md`, so a session's work survives a `/clear`.
-
-```
-   trace.md  ──(SessionEnd: trace.cjs --digest)──▶  .remember/now.md
-   (raw, every turn)                                (digest, once per session)
-```
-
-This is **best-effort**: `SessionEnd` can miss on `/clear` (anthropics/claude-code #6428, #33458), and there is no `.remember/` in every project. The reliable record is always `trace.md` itself; the digest is a convenience on top.
-
----
-
 ## Install
 
 ```bash
@@ -162,18 +149,15 @@ This is **best-effort**: `SessionEnd` can miss on `/clear` (anthropics/claude-co
 /plugin install skilva@skilva
 ```
 
-Installing the plugin registers the `Stop` hook (auto-capture) and the `SessionEnd` hook (memory digest). The `/skilva:save` command works either way.
+Installing the plugin registers the `Stop` hook (auto-capture). The `/skilva:save` command works either way.
 
-If you load the skill by symlink instead of installing the plugin, the **hooks do not come with it** - a symlinked skill exposes the command, not the plugin's hooks. Add them to your settings to get auto-capture:
+If you load the skill by symlink instead of installing the plugin, the **hook does not come with it** - a symlinked skill exposes the command, not the plugin's hook. Add it to your settings to get auto-capture:
 
 ```json
 {
   "hooks": {
     "Stop": [
       { "hooks": [ { "type": "command", "command": "node \"$HOME/.claude/skills/save/scripts/trace.cjs\" --hook" } ] }
-    ],
-    "SessionEnd": [
-      { "hooks": [ { "type": "command", "command": "node \"$HOME/.claude/skills/save/scripts/trace.cjs\" --digest" } ] }
     ]
   }
 }
@@ -189,7 +173,6 @@ If you load the skill by symlink instead of installing the plugin, the **hooks d
 /skilva:save done "<what>" --files a,b --id N.x --status shipped   # write one intentful entry
 node scripts/trace.cjs --hook            # what the Stop hook runs (logs the delta, or nothing)
 node scripts/trace.cjs --read 20         # print the last 20 entries
-node scripts/trace.cjs --digest          # flush new entries into .remember/ (what SessionEnd runs)
 ```
 
 ---
@@ -199,4 +182,3 @@ node scripts/trace.cjs --digest          # flush new entries into .remember/ (wh
 - **Git only.** Detection is `git status --porcelain`. A non-git project is not observed; the hook exits silently.
 - **Delta, not intent.** The hook logs *that* files changed, not *why*. Re-editing the same file across turns with an unchanged git status is not re-logged. Use `/skilva:save done` for the why.
 - **`.claude/` is excluded.** Changes under `.claude/` are invisible to the hook on purpose (that is what stops the self-loop), so work on config there is not auto-traced.
-- **Memory digest is best-effort.** `SessionEnd` is not guaranteed on `/clear`; `trace.md` is the durable record, the `.remember/` digest is a bonus.
