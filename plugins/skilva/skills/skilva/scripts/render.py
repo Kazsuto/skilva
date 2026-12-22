@@ -60,8 +60,7 @@ body { margin:0; background:var(--ground); color:var(--ink);
 .grid { max-width:72rem; margin:0 auto; padding:2.5rem 1.5rem 6rem;
   display:grid; grid-template-columns:14rem minmax(0,1fr); gap:3rem;
   align-items:start; }
-@media (max-width:54rem) { .grid { grid-template-columns:minmax(0,1fr); }
-  #toc { display:none; } }
+@media (max-width:54rem) { .grid { grid-template-columns:minmax(0,1fr); } }
 #toc { position:sticky; top:1.5rem; font-size:.82rem;
   display:flex; flex-direction:column; gap:.15rem; }
 #toc .t { font:.66rem/1 "IBM Plex Mono",monospace; letter-spacing:.12em;
@@ -70,6 +69,7 @@ body { margin:0; background:var(--ground); color:var(--ink);
   border-left:2px solid var(--rule); line-height:1.35; }
 #toc a:hover { color:var(--ink); }
 #toc a.here { color:var(--accent); border-left-color:var(--accent); }
+@media (max-width:54rem) { #toc { display:none; } }
 .statusbar { display:flex; flex-wrap:wrap; gap:.5rem 1.6rem;
   align-items:center; padding:.75rem 1.1rem; background:var(--sheet);
   border:1px solid var(--rule); margin-bottom:2.2rem;

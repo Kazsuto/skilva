@@ -2,6 +2,7 @@ import base64
 import contextlib
 import importlib.util
 import io
+import os
 import re
 import subprocess
 import sys
@@ -28,6 +29,11 @@ def frontmatter(path):
             key, value = line.split(":", 1)
             fields[key] = value.strip()
     return fields, text[end + 5 :]
+
+
+def temp_env(directory):
+    """The renderer writes its page in the temp folder: point it at one the test deletes."""
+    return {**os.environ, "TEMP": directory, "TMP": directory, "TMPDIR": directory}
 
 
 class SkillContractTests(unittest.TestCase):
@@ -103,7 +109,8 @@ class RendererTests(unittest.TestCase):
             source.write_text("# Headless\n", encoding="utf-8")
             output = io.StringIO()
             errors = io.StringIO()
-            with mock.patch.object(sys, "argv", [str(RENDERER), str(source)]):
+            with mock.patch.object(sys, "argv", [str(RENDERER), str(source)]), \
+                    mock.patch.object(tempfile, "tempdir", directory):
                 with mock.patch.object(
                     renderer.webbrowser, "open", return_value=False
                 ) as browser_open:
@@ -126,6 +133,7 @@ class RendererTests(unittest.TestCase):
                 check=True,
                 capture_output=True,
                 text=True,
+                env=temp_env(directory),
             )
             output = Path(result.stdout.strip()).read_text(encoding="utf-8")
 
@@ -152,6 +160,7 @@ class RendererTests(unittest.TestCase):
                 check=True,
                 capture_output=True,
                 text=True,
+                env=temp_env(directory),
             )
             output = Path(result.stdout.strip()).read_text(encoding="utf-8")
 

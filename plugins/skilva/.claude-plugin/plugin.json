@@ -1,6 +1,6 @@
 {
   "name": "skilva",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Ten skills that carry a project from idea to reviewed code: brief, propose, build, test, review, save, next, nap, websearch, and skilva to pick the right one.",
   "author": {
     "name": "Kazsuto",
