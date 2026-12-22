@@ -21,7 +21,11 @@ from the artifact frontmatter. Missing, ask once in one line (`base` defaults
 to the branch checked out now, `branch` to `feat/<slug>`) and write both. Then
 `git fetch origin` and `git switch -c <branch> origin/<base>`; if `<branch>`
 already exists, switch to it and rebase it on `origin/<base>` only when it
-is behind. Never commit on `base`. Graphite repositories use `gt create`.
+is behind. Never commit on `base`, except when `branch` equals `base`: the
+user works directly on it, so stay there, commit each unit, push only on an
+explicit go from the user or the project instructions, and close the spec
+there too, with no work branch and no PR.
+Graphite repositories use `gt create`.
 Before this or any later switch, the tree must be clean and the current
 branch pushed: commit and push the in-scope work first. A dirty tree holding
 work outside this spec stays untouched and is reported, never committed,

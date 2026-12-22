@@ -62,7 +62,8 @@ It **never runs your tests/builds/typechecks by default**: that stays yours. It 
 The brief declares `base` (the integration branch, e.g. `pre-dev`) and
 `branch` (`feat/<slug>`); an older brief without them is asked once, on the
 first run. `build` creates the work branch from `origin/<base>`, never commits
-on `base`, and commits **and pushes** each closed unit on its own (explicit
+on `base` (unless the brief sets `branch` to `base`: then it stays there, pushes
+only on your go and opens no PR), and commits **and pushes** each closed unit on its own (explicit
 paths, Conventional Commits, no signature). The first push of a branch asks
 once; that answer covers the run. Graphite repos use `gt create` / `gt submit`.
 

@@ -54,7 +54,8 @@ not mandatory new outputs. Record completed units immediately. Native todo
 is a projection of progress, not another authority to arbitrate against it.
 
 **Every closed unit is committed and pushed at once** on the work branch,
-never on `base` (steps/step-02-plan.md). The history is the record; one
+never on `base` unless the spec's `branch` is `base` itself, where a push
+needs an explicit go (steps/step-00-init.md, steps/step-02-plan.md). The history is the record; one
 catch-all commit at the end is a defect. `--no-commit` turns both off,
 `--no-push` keeps the commits local.
 

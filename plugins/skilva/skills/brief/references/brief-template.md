@@ -1,13 +1,9 @@
 # brief templates
 
-The two files a brief writes, in the shape `next` and `build` read. Start from
-these skeletons; never copy the format of a brief found in another project,
-older briefs use a legacy task numbering. The frontmatter fields are defined
-in the `next` state contract; the ones below are all a brief ever writes.
-
-A section with nothing real to say is left out, except the structural
-headings Acceptance criteria, Success metrics, Out-of-scope, Relevant Files
-and Tasks. Boundary is written only when the answer is knowable.
+`next` and `build` parse these two files: keep the frontmatter and the task
+format exactly as below, never as in an older brief. Leave out a section with
+nothing real to say, except Acceptance criteria, Success metrics,
+Out-of-scope, Relevant Files and Tasks.
 
 ## docs/brief/<slug>/brief.md
 
@@ -20,8 +16,8 @@ status: draft
 created: <YYYY-MM-DD>
 next_action: <one line: what shipping this does>
 resume_cmd: /build docs/brief/<slug>
-base: <branch checked out at finalize, git only>
-branch: feat/<slug>
+base: <branch checked out now, git only>
+branch: <base when working directly on it, else feat/<slug>; git only>
 ---
 
 # <title>
@@ -63,9 +59,6 @@ Owns:
 Must not touch:
 - `<path/>`
 ```
-
-`status` goes `draft` to `ready` at finalize. `base` and `branch` are written
-at finalize and only in a Git repository.
 
 ## docs/brief/<slug>/tasks.md
 
