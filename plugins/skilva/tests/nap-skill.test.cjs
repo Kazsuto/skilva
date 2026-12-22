@@ -31,8 +31,13 @@ test("opens a new session by default, clears this one only with --clear", () => 
 });
 
 test("sends the words the SessionStart banner resumes on without asking", () => {
-  const scan = fs.readFileSync(path.join(__dirname, "../skills/next/scripts/scan.cjs"), "utf8");
-  assert.match(scan, /message says "skilva:next resume"/);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "skilva-nap-banner-"));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  execFileSync(process.execPath, [TRACE, "save", "--next", NEXT_TEXT], { cwd: root });
+  const scan = path.join(__dirname, "../skills/next/scripts/scan.cjs");
+  const banner = execFileSync(process.execPath, [scan, "--banner"], { cwd: root, encoding: "utf8" });
+  fs.rmSync(root, { recursive: true, force: true });
+  assert.match(banner, /message says "skilva:next resume"/);
   assert.match(SKILL, /`prompt`: "Run skilva:next resume:/);
 });
 

@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { execFileSync, spawnSync } = require("node:child_process");
+const { execFileSync, execSync, spawnSync } = require("node:child_process");
 const test = require("node:test");
 
 const scanner = path.join(__dirname, "../skills/next/scripts/scan.cjs");
@@ -158,10 +158,11 @@ test("puts a review with an unchecked critical point first", (t) => {
 
 test("the ledger is ignored by git from the hook's first write, once", (t) => {
   const root = repo(t);
+  const git = (...argv) => execFileSync("git", argv, { cwd: root, encoding: "utf8" });
   run(root, tracer, "--hook");
+  assert.equal(git("status", "--short", "-uall"), "");
   fs.writeFileSync(path.join(root, "a.txt"), "x");
   run(root, tracer, "--hook");
-  const git = (...argv) => execFileSync("git", argv, { cwd: root, encoding: "utf8" });
   assert.equal(git("status", "--short", "-uall"), "?? a.txt\n");
   git("add", "-f", ".claude/trace.md");
   run(root, tracer, "--hook");
@@ -173,6 +174,9 @@ test("recalls a resumed save on the board until a newer one, never in the banner
   const root = repo(t);
   run(root, tracer, "save", "--done", "a", "--next", "long task");
   const [{ date }] = JSON.parse(run(root, tracer, "saves"));
+  const unknown = spawnSync(process.execPath, [scanner, "--resume", "2020-01-01T00:00:00Z"], { cwd: root, encoding: "utf8" });
+  assert.equal(unknown.status, 1);
+  assert.equal(JSON.parse(run(root, tracer, "saves")).length, 1);
   run(root, scanner, "--resume", date);
   assert.match(run(root, scanner), /Last resumed, no save since.*long task/);
   assert.equal(run(root, scanner, "--banner"), "");
@@ -211,13 +215,14 @@ test("a save drops history older than 30 days, never an open save or a shipped l
   const ledger = path.join(root, ".claude/trace.md");
   fs.mkdirSync(path.dirname(ledger));
   fs.writeFileSync(ledger, ["# Trace", "", "a note by hand", entry(40, "old-edit"), entry(40, "old-ship", "shipped"), entry(29, "recent-edit"),
-    block(40, "main", "resumed", "old-closed"), entry(39, "after-block"), block(40, "other", "open", "old-open-elsewhere"),
+    block(40, "main", "resumed", "old-closed"), entry(39, "after-block"), entry(28, "recent-past-block"), block(40, "other", "open", "old-open-elsewhere"),
     block(40, "main", "open", "old-open-here"), block(29, "main", "superseded", "recent-closed"), ""].join("\n"));
   execFileSync(process.execPath, [path.join(__dirname, "../skills/save/scripts/trace.cjs"), "save", "--next", "new-save"], { cwd: root });
   const text = fs.readFileSync(ledger, "utf8");
   for (const gone of ["old-edit", "old-closed", "after-block"]) assert.ok(!text.includes(gone), gone);
-  for (const kept of ["a note by hand", "old-ship", "recent-edit", "old-open-elsewhere", "old-open-here", "recent-closed", "new-save"])
+  for (const kept of ["a note by hand", "old-ship", "recent-edit", "recent-past-block", "old-open-elsewhere", "old-open-here", "recent-closed", "new-save"])
     assert.ok(text.includes(kept), kept);
+  assert.match(text, /\| branch other \| status: open\n- next: old-open-elsewhere/);
   assert.equal(text.match(/^### save /gm).length, 4);
 });
 
@@ -227,7 +232,8 @@ test("a committed .trace-state never reaches a shell or git's options", (t) => {
   for (const head of ["HEAD & echo pwned> pwned.txt & rem ", "HEAD; echo pwned > pwned.txt #", "--output=pwned.txt"]) {
     fs.writeFileSync(path.join(root, ".claude/.trace-state"), JSON.stringify({ files: {}, head }));
     run(root, tracer, "--hook");
-    assert.equal(fs.existsSync(path.join(root, "pwned.txt")), false, head);
+    // Git appends "..HEAD" to an injected --output name: match the prefix, not the exact file.
+    assert.deepEqual(fs.readdirSync(root).filter((f) => f.startsWith("pwned")), [], head);
   }
 });
 
@@ -290,4 +296,41 @@ test("refuses a save that would drop a field, and leaves the open one alone", (t
   }
   const saves = JSON.parse(run(root, tracer, "saves", "--all"));
   assert.deepEqual(saves.map((s) => [s.done, s.status]), [["a", "open"]]);
+});
+
+test("hooks.json logs the turn on Stop, then shows it at startup and after /clear", (t) => {
+  const plugin = path.join(__dirname, "..");
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(plugin, "hooks/hooks.json"), "utf8"));
+  const root = repo(t);
+  const fire = (event) =>
+    execSync(hooks[event][0].hooks[0].command.replaceAll("${CLAUDE_PLUGIN_ROOT}", plugin), { cwd: root, encoding: "utf8" });
+  fs.writeFileSync(path.join(root, "a.txt"), "x");
+  assert.equal(fire("Stop"), "");
+  assert.match(fire("SessionStart"), /^RECENT \(from trace\):\n.*edited 1 file/);
+  for (const source of ["startup", "clear"]) assert.match(source, new RegExp(`^(?:${hooks.SessionStart[0].matcher})$`));
+});
+
+// Expected buckets: ../skills/next/references/state-contract.md.
+test("offers what can be built, holds what waits for approval, hides what is finished", (t) => {
+  const root = repo(t);
+  const put = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  };
+  for (const status of ["draft", "ready", "in_progress", "shipped", "superseded"])
+    put(`docs/brief/${status}/brief.md`, `---\ntitle: brief ${status}\nstatus: ${status}\n---\n`);
+  for (const status of ["Draft", "Review", "Accepted", "Rejected"])
+    put(`docs/proposals/${status}/PROPOSAL.md`, `---\ntitle: proposal ${status}\nstatus: ${status}\n---\n`);
+  put("docs/proposals/built/PROPOSAL.md", "---\ntitle: proposal built\nstatus: Accepted\n---\n");
+  put("docs/proposals/built/PROPOSAL.shipped", "");
+  const out = JSON.parse(run(root, scanner, "--json"));
+  const names = (bucket) => out[bucket].map((i) => i.name).sort();
+  assert.deepEqual(names("open"), ["brief in_progress", "brief ready", "proposal Accepted"]);
+  assert.deepEqual(names("wip"), ["brief draft", "proposal Draft", "proposal Review"]);
+  assert.deepEqual(names("done"), ["brief shipped", "brief superseded", "proposal Rejected", "proposal built"]);
+  assert.equal(out.top.name, "brief in_progress");
+
+  assert.doesNotMatch(run(root, scanner), /board may be stale/);
+  run(root, tracer, "done", "delivered", "--context", "brief:ready", "--status", "shipped");
+  assert.deepEqual(run(root, scanner).match(/^.*board may be stale.*$/gm).map((l) => l.trim().split(" [")[0]), ["brief ready"]);
 });

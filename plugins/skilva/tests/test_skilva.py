@@ -1,6 +1,8 @@
+import base64
 import contextlib
 import importlib.util
 import io
+import re
 import subprocess
 import sys
 import tempfile
@@ -35,7 +37,6 @@ class SkillContractTests(unittest.TestCase):
         self.assertIn("description", fields)
         self.assertNotIn("argument-hint", fields)
         self.assertNotIn("allowed-tools", fields)
-        self.assertLessEqual(len("skilva"), 64)
 
     def test_skilva_routes_to_every_other_skill(self):
         _, body = frontmatter(SKILL_ROOT / "SKILL.md")
@@ -130,8 +131,11 @@ class RendererTests(unittest.TestCase):
 
         self.assertIn("<title>&lt;/title&gt;&lt;b&gt;x</title>", output)
         self.assertNotIn("<img src=x", output)
-        self.assertRegex(output, r"script-src 'nonce-[\w-]{20,}'")
-        self.assertNotIn('class="pill', output.split("</head>")[1].split("<script")[0])
+        csp = re.search(r"""content="script-src 'nonce-([\w-]{20,})' 'unsafe-eval'">""", output)
+        self.assertIsNotNone(csp)
+        self.assertEqual(output.count(f'<script nonce="{csp[1]}">'), 3)
+        # The inlined Mermaid holds a "</head>" of its own: the page's is the last one.
+        self.assertNotIn('class="pill', output.rsplit("</head>", 1)[1].split("<script")[0])
 
     def test_renderer_inlines_vendor_scripts_without_network(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -151,8 +155,13 @@ class RendererTests(unittest.TestCase):
             )
             output = Path(result.stdout.strip()).read_text(encoding="utf-8")
 
+        for name in ("marked.min.js", "mermaid.min.js"):
+            vendor = (SKILL_ROOT / "assets" / "vendor" / name).read_text(encoding="utf-8")
+            self.assertTrue(vendor.strip() and vendor in output, name)
         self.assertIn("marked.parse(raw)", output)
         self.assertIn("mermaid.initialize", output)
+        embedded = re.search(r'escape\(atob\("([^"]*)"\)', output)[1]
+        self.assertIn("A --> B", base64.b64decode(embedded).decode("utf-8"))
         self.assertNotRegex(output, r"<script[^>]+src=[\"']https?://")
         self.assertNotIn("__MARKED__", output)
         self.assertNotIn("__MERMAID__", output)
