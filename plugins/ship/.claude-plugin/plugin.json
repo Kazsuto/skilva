@@ -1,0 +1,11 @@
+{
+  "name": "ship",
+  "version": "1.14.2",
+  "description": "Focused implementation workflow plus optional continuous Arsenal routing for OMP and Pi.",
+  "author": {
+    "name": "Mirko Bozzetto",
+    "url": "https://github.com/mirkobozzetto"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/mirkobozzetto/arsenal/tree/main/plugins/ship"
+}

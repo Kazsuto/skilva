@@ -1,0 +1,11 @@
+{
+  "name": "arsenal",
+  "version": "2.4.0",
+  "description": "One entry point for adaptive clarification and authorized workflows using installed Arsenal skills.",
+  "author": {
+    "name": "Mirko Bozzetto",
+    "url": "https://github.com/mirkobozzetto"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/mirkobozzetto/arsenal/tree/main/plugins/arsenal"
+}
