@@ -55,6 +55,27 @@ codex plugin add skilva@skilva
 
 Codex then asks you to trust the plugin's hooks. Without them, activity tracking and the reminder at startup do not run.
 
+### Update
+
+Claude Code does not update third-party plugins on its own unless you turn auto-update on.
+
+```bash
+claude plugin marketplace update skilva
+claude plugin update skilva@skilva
+```
+
+```bash
+codex plugin marketplace upgrade skilva
+codex plugin add skilva@skilva
+```
+
+### Uninstall
+
+```bash
+claude plugin uninstall skilva@skilva
+codex plugin remove skilva@skilva
+```
+
 ## First run
 
 Start a new session and describe what you want. Skilva picks the right skill:
@@ -84,8 +105,16 @@ The full path is `brief`, `propose`, `build`, then `review`. A small, clear requ
 
 ## Good to know
 
+- **What runs on its own:** two hooks (scripts your agent launches automatically). One lists open work when a session starts, the other logs changed files after each reply. They call Git and send nothing over the network.
+- **Context cost:** about 700 tokens added to every session, as estimated by `claude plugin details`.
 - **Activity tracking:** in a Git project, Skilva logs changed files in `.claude/trace.md`. The file stays on your machine and Git ignores it.
 - **`nap`** opens the new session itself in the Claude desktop app. When the app refuses, it gives you the command to run.
+
+## Help and contributing
+
+Found a bug or have an idea? [Open an issue](https://github.com/Kazsuto/skilva/issues) with your system, your agent and its version. Pull requests are not accepted for now.
+
+To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
 ## Tests
 
