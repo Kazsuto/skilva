@@ -1,31 +1,16 @@
 # build
 
-The **build** stage of the `brief → propose → build` pipeline. `build` executes a predetermined spec: it does not re-write one. Give it a finalized brief or an Accepted proposal and it implements the spec, then hands you a verification bundle to run and a trace ledger you can resume from.
+The **build** stage of the `brief → propose → build` pipeline. It implements a clear request or an approved spec, proves the result by running it, and reports what is missing.
 
-**Compatibility:** native install on Claude Code v2.1+. The skill is plain markdown: any agent that can read markdown skills and spawn subagents can use it from `plugins/skilva/skills/build/`.
+## What it accepts
 
----
+| Input | Condition |
+|-------|-----------|
+| A clear request | None: it starts directly |
+| A brief folder `docs/brief/<slug>/` | `status: ready` or `in_progress` |
+| A `PROPOSAL.md` | `status: Accepted`, not shipped yet |
 
-## What it does
-
-`build` takes one of three inputs, auto-detected:
-
-| Input | Run-gate | Notes |
-|-------|----------|-------|
-| A `brief` folder `docs/brief/<slug>/` | `brief.md` is `status: ready` | Parses `tasks.md` + the brief's acceptance criteria. |
-| An `PROPOSAL.md` | frontmatter `status: Accepted` | Builds the DAG from the impl-plan task table; never mutates the proposal. |
-| A bare prompt | your confirmation | Derives a **minimal inline contract** (task list + acceptance items), then builds. |
-
-It then:
-
-1. **Locks a contract** (`contract.md`): the definition of done, one row per acceptance criterion.
-2. **Picks an engine**: `teams` (coordinated agents, needs `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` + ≥2 disjoint-file groups) → `subagents` (parallel, no coordination) → `solo`. Fan-out is always bounded by the spec's dependency graph.
-3. **Implements** within the contract's edit scope, checkpointing only at risky boundaries (DB/migration, deletion, dependency removal, public-API break, security change; these always ask, even with `-a`).
-4. **Verifies** read-only and writes a `verification-bundle.md` of the exact commands **you** run, plus a `trace.md` ledger.
-
-It **never runs your tests/builds/typechecks by default**: that stays yours. It is toolchain-agnostic: it detects pnpm/bun/yarn/npm, cargo, go, uv, ... from your lockfile and writes the bundle accordingly.
-
----
+Before coding a brief, it compares the acceptance criteria with the tasks. A criterion that no task closes is announced, added to `tasks.md` and built.
 
 ## Install
 
@@ -37,79 +22,31 @@ It **never runs your tests/builds/typechecks by default**: that stays yours. It 
 ## Usage
 
 ```bash
-/skilva:build docs/brief/oauth-login/          # execute a finalized brief
-/skilva:build docs/proposals/0007-auth/PROPOSAL.md     # execute an Accepted proposal
-/skilva:build add a rate limiter to the API  # bare prompt -> inline contract -> build
-/skilva:build -h                             # full help
+/skilva:build add a rate limiter to the API
+/skilva:build docs/brief/oauth-login
+/skilva:build --tasks T01,T02 docs/brief/oauth-login
+/skilva:build docs/proposals/0007-auth/PROPOSAL.md
 ```
-
-### Flags
 
 | Flag | Meaning |
 |------|---------|
-| `-a` / `--auto` | Skip non-safety confirmations. DB / destructive / security ops still ask. |
-| `-e` / `--economy` | Force solo tier, no fan-out. |
-| `-r` / `--resume` | Continue from an existing `trace.md`. |
-| `--yolo` | After **listing** the commands, run the SAFE verification set itself. Destructive/DB/deploy stay yours, always. |
-| `-m teams\|subagents\|solo` | Force the engine tier. |
-| `--no-commit` | Turn off the per-unit commit and push (default: one commit, pushed, per closed unit). |
-| `--no-push` | Keep the per-unit commits local. |
-| `--tasks T01,T02` | Scope the run to named tasks and their completed dependencies. |
-| `-w` / `--worktree` | Run the spec in its own worktree, through a session opened there, so another spec can run at the same time. |
+| `-a` | Skip redundant questions, never a safety or delegation approval |
+| `-r` | Resume a spec from its `trace.md` |
+| `--tasks T01,T02` | Only these tasks and their finished dependencies |
+| `-w` | Run the spec in its own worktree, in a second session |
+| `--no-push` | Keep the commits local |
+| `--no-commit` | No commit, no push |
 
-### Git flow
+## Proof
 
-The brief declares `base` (the integration branch, e.g. `pre-dev`) and
-`branch` (`feat/<slug>`); an older brief without them is asked once, on the
-first run. `build` creates the work branch from `origin/<base>`, never commits
-on `base` (unless the brief sets `branch` to `base`: then it stays there, pushes
-only on your go and opens no PR), and commits **and pushes** each closed unit on its own (explicit
-paths, Conventional Commits, no signature). The first push of a branch asks
-once; that answer covers the run. Graphite repos use `gt create` / `gt submit`.
+It runs the changed behaviour itself and reports the evidence. New permanent tests are written only when the spec or the project rules ask for them. Live data, destructive operations and deployment always need your approval.
 
-Each closed task ends with its trace row, its checkbox, the issue's
-resolution comment when the task carries one, the running app opened at the
-page where the change shows (or the nearest trace when nothing is visible),
-and the exact next command as the last line.
+## Git
 
-When the whole spec is shipped, the last lines are the ready PR command
-towards `base` (`gh pr create`, `Closes #N` for the brief's issues) and a
-one-word go question. After you report the merge, `build` realigns `base` on
-origin, deletes the work branch and, when `base` is not the default branch
-(where GitHub closes nothing), closes the issues itself with the PR as
-resolution. It then removes the spec directory itself, tracked or not, on
-its own `chore/remove-<slug>` branch cut from `origin/<base>` (never a
-commit on `base`, since a squash-merged base takes no local commits): the
-spec stops being reported as open work, and its history is still readable
-with `git show`. Opening the PR for that branch still needs your go, like
-any PR.
+Each finished task is one commit, pushed on the work branch (`branch` in the brief, created from `origin/<base>`). When the brief sets `branch` to `base`, it stays there, opens no PR, and pushes only on your request or the project's rules.
 
-### Two specs at once
+A complete brief becomes `status: shipped` and stays in the repository. `build` then gives the PR command and creates the PR only on your go. Once you report the merge, it updates `base` with a fast-forward only, then removes the worktree and the work branch; any refusal from Git is reported, never forced.
 
-`-w` gives the spec its own checkout at `.worktrees/<slug>`, branched from
-`origin/<base>` and not from the repository's default branch, carries in the
-gitignored files listed in `.worktreeinclude` while leaving the originals
-untouched, runs the project's install command there, then hands the run to a
-session opened in that directory and returns. One spec, one branch, one
-worktree, one pull request: never one per task, because the tasks of a spec
-build on each other. Inside a worktree the main checkout keeps owning the
-running services, so `build` starts no second stack. On merge it removes the
-worktree and the branch with plain Git, which refuses while anything is
-unmerged, and that refusal is reported rather than forced.
+## Two specs at once
 
-A finding outside the task gets one line in the final report, never a brief.
-
-### ultracode
-
-`build` cannot read or set the effort level beyond detecting it via `$CLAUDE_EFFORT`. If a spec looks complex and you haven't enabled it, `build` *suggests* `/effort xhigh|ultracode` (you toggle it).
-
-## Dependencies
-
-- Exa MCP for any web lookup (no native WebSearch/WebFetch).
-- `git` guard friendly: one grant per branch covers the per-unit pushes; the PR always prompts once, at the end.
-- Without `gh` (no GitHub, other host): issues and PR are printed as the manual equivalent, nothing blocks.
-- A shipped spec is removed with `git rm`/`rm` on its own branch, never `--force` or `-D`, and never a destructive delete of anything else; never modifies a database without an explicit prompt.
-
-## What it writes
-
-`contract.md` · `verification-bundle.md` · `trace.md` (single source of truth for resume). During the build, `trace.md` is the only live ledger; for a brief the `tasks.md` checkboxes are reconciled from it **once, at finish** (every `done` row flips `[ ] -> [x]`, byte-preserving, no per-unit confirm), so the count stays honest even under `-a`. It never mutates an Accepted `PROPOSAL.md`.
+`-w` creates `.worktrees/<slug>` from `origin/<base>`, copies the ignored files listed in `.worktreeinclude`, installs the project there and hands the run to a session in that directory. It does not apply to a brief whose `branch` is its `base`.

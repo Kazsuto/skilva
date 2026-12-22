@@ -10,8 +10,7 @@ SUBSET of the canonical numbering, not a renumbering: an `short` jumps from 1
 to 5 to 6 to 7 to 10, and that is correct.
 
 This is what keeps `build` working on every format without changes: it reads
-"section 6", "section 10" and "section 11" by number
-(`build/steps/step-01-ingest.md:90-94`).
+"section 6", "section 10" and "section 11" by number.
 
 | # | Canonical name | short | standard | full | Written by |
 |---|---|---|---|---|---|

@@ -1,0 +1,29 @@
+# Start or resume a spec
+
+## Progress file
+
+Read the `trace.md` beside the spec when it exists, once: finished units,
+current work, pending permissions, and what an earlier unit carried forward.
+Do not redo a finished unit. If a command is still running, recover its job.
+
+Create it from [../templates/trace.md](../templates/trace.md) only when the
+work will span several sessions. It is a short ledger: one row per unit, and
+only what the next session needs. The boxes of `tasks.md` stay the progress.
+
+When you start a brief, set `status: in_progress` in its frontmatter so `next`
+shows it as current.
+
+## Branch
+
+Read `base` and `branch` from the frontmatter. Missing, ask once in one line
+(`base` defaults to the branch checked out now, `branch` to `feat/<slug>`, or
+to `base` when the project works directly on it) and write both.
+
+- `branch` equals `base`: stay on it. No work branch and no PR.
+- Otherwise `git fetch origin`, then `git switch -c <branch> origin/<base>`.
+  When `<branch>` exists, switch to it, and rebase it on `origin/<base>` only
+  when it is behind. Graphite repositories use `gt create`.
+
+Before any switch, commit the in-scope work. Changes that belong to something
+else stay untouched and are reported: never commit, reset or discard them to
+force a switch through.
