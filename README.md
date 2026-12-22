@@ -1,100 +1,64 @@
+<p align="center">
+  <img src="assets/skilva-hero.jpg" alt="Skilva: on five floating islands joined by a path of light, a seed grows into a fruit tree, from idea to brief, propose, build and review" width="100%">
+</p>
+
 # Skilva
 
-Mon kit de skills pour Claude Code et Codex : neuf skills qui mènent un projet de l'idée au code relu.
+Nine skills for Claude Code and Codex that take a project from idea to reviewed code.
 
-## Le nom
+**Why "Skilva"?** It blends *skill* with *silva*, the Latin word for forest. Each skill is a tree: it has its own job and grows at its own pace. Together they form a forest, where each step of a project leads to the next.
 
-**Skilva** = *skill* + *silva*, « forêt » en latin.
+## Installation
 
-Une forêt de skills : chacun est un arbre, qui pousse et se taille séparément, et l'ensemble forme un seul milieu.
+You need [Node.js](https://nodejs.org) and Git. If you use the Arsenal plugins, disable them first: both kits write to the same activity file.
 
-## Les skills
-
-| Commande | Rôle |
-| --- | --- |
-| `/skilva:skilva` | Point d'entrée : choisit le bon skill pour la demande |
-| `/skilva:brief` | Définit le produit : besoin, périmètre, tâches |
-| `/skilva:propose` | Compare les solutions techniques et en propose une |
-| `/skilva:build` | Réalise une demande claire, un brief prêt ou une proposition acceptée |
-| `/skilva:review` | Relit le code en profondeur, sans le modifier |
-| `/skilva:save` | Sauvegarde où en est la session |
-| `/skilva:next` | Montre ce qui reste à faire et comment reprendre |
-| `/skilva:nap` | Sauvegarde, vide la session et reprend tout seul (Claude Code) |
-| `/skilva:websearch` | Cherche sur le web avec Exa, sources à l'appui |
-
-Dans Codex, les mêmes skills s'appellent avec `$` : `$skilva`, `$build`.
-
-## Le parcours
-
-```text
-brief (quoi et pourquoi) -> propose (comment, si le choix est difficile) -> build -> review
-```
-
-Chaque étape s'arrête et attend un accord avant la suivante. Une petite demande claire va directement à `build`.
-
-### skilva
-
-Le point d'entrée quand on ne sait pas quel skill prendre. Il choisit le plus court chemin, transmet le contexte d'un skill à l'autre et ne donne jamais un accord à ta place. Il écrit aussi, sur demande, une feuille de route par phases dans `docs/roadmap/<nom>/roadmap.md`.
-
-### brief
-
-Pose les questions que la demande laisse ouvertes, puis écrit `docs/brief/<nom>/brief.md` (besoin, périmètre, critères de réussite) et `tasks.md` (les tâches). Le brief reste un brouillon (`draft`) jusqu'à ton accord, puis devient `ready`. Avec `-a`, aucune question : les réponses recommandées sont prises et notées comme hypothèses.
-
-### propose
-
-Pour une décision coûteuse à défaire : architecture, données, bibliothèque, migration. Compare les solutions, vérifie la documentation à jour, puis écrit `docs/proposals/<numéro>-<nom>/PROPOSAL.md`. `build` ne la réalise qu'une fois acceptée. `--short` et `--full` règlent la longueur.
-
-### build
-
-Réalise la demande, vérifie le résultat en le lançant vraiment, puis fait un commit par tâche.
-
-| Option | Effet |
-| --- | --- |
-| `-r` | Reprend un travail commencé |
-| `--tasks T01,T02` | Se limite à ces tâches |
-| `-w` | Travaille dans une copie séparée du projet, pour mener deux chantiers à la fois |
-| `--no-push` | Garde les commits sur la machine |
-| `--no-commit` | Ni commit ni envoi |
-
-### review
-
-Demande quoi relire et sous quels angles (bugs, sécurité, simplicité, performance). Avec ton accord, lance un lecteur par angle, vérifie chaque problème trouvé, puis écrit un rapport dans `docs/review/`. Chaque point indique le skill qui le corrige. `--again` relance un tour sur un rapport existant. Un fichier `REVIEW.md` à la racine du projet fixe ce qui est grave et ce qu'il faut ignorer.
-
-Dans Claude Code, le lecteur est l'agent `review-reader` : il peut lire les fichiers, mais ni les modifier ni lancer de commande. Dans Codex, c'est un agent ordinaire qui reçoit les mêmes consignes.
-
-### save et next
-
-`save` note où en est la session avant `/clear` : ce qui est fait et vérifié, ce qui reste, la prochaine action, les décisions et les limites. À la session suivante, `next` propose de reprendre, puis liste les briefs, propositions et revues encore ouverts.
-
-Tout est écrit dans `.claude/trace.md`, un fichier privé que Git ignore. Deux automatismes s'en servent : l'un y note les fichiers modifiés après chaque réponse, l'autre rappelle au démarrage ce qui est en attente. Ce dossier se recrée donc tout seul dans chaque projet Git où l'on travaille.
-
-### nap
-
-Enchaîne `save`, `/clear` et la reprise, sans rien demander. Fonctionne dans Claude Code avec Paseo, Herdr ou tmux. Ailleurs, il sauvegarde et indique les deux commandes à taper.
-
-### websearch
-
-Cherche sur le web et cite ses sources. Options : `--deep`, `--code`, `--docs`, `--debug`, `--news`, `--compare`, `--research`, `--similar`. Il faut le serveur Exa, à ajouter une fois dans Claude Code s'il n'est pas déjà connecté :
+**Claude Code**
 
 ```bash
-claude mcp add --transport http exa https://mcp.exa.ai/mcp
+claude plugin marketplace add Kazsuto/skilva
+claude plugin install skilva@skilva
 ```
 
-## Installation dans Claude Code
-
-Désactiver d'abord les plugins Arsenal d'origine : les deux kits écrivent dans le même `.claude/trace.md`.
-
-```text
-/plugin marketplace add <chemin de ce dépôt>
-/plugin install skilva@skilva
-```
-
-## Installation dans Codex
+**Codex**
 
 ```bash
-codex plugin marketplace add <chemin de ce dépôt>
+codex plugin marketplace add Kazsuto/skilva
 codex plugin add skilva@skilva
 ```
+
+Codex then asks you to trust the plugin's hooks. Without them, activity tracking and the reminder at startup do not run.
+
+## First run
+
+Start a new session and describe what you want. Skilva picks the right skill:
+
+```text
+/skilva:skilva add a search box to my recipe page
+```
+
+In Codex, replace `/skilva:` with `$`: `$skilva`, `$build`, `$review`.
+
+## Skills
+
+| Skill | What it does | What you get |
+| --- | --- | --- |
+| [`skilva`](plugins/skilva/skills/skilva/SKILL.md) | Picks the right skill for your request | The result you asked for, or a roadmap |
+| [`brief`](plugins/skilva/skills/brief/SKILL.md) | Defines the need and the tasks | `docs/brief/` |
+| [`propose`](plugins/skilva/skills/propose/SKILL.md) | Settles a difficult technical choice | `docs/proposals/` |
+| [`build`](plugins/skilva/skills/build/SKILL.md) | Implements the work and checks that it runs | Code and commits |
+| [`review`](plugins/skilva/skills/review/SKILL.md) | Reviews code without changing it | `docs/review/` |
+| [`save`](plugins/skilva/skills/save/SKILL.md) | Records where the session stands before `/clear` | `.claude/trace.md` |
+| [`next`](plugins/skilva/skills/next/SKILL.md) | Picks up what was left open | A list of open work |
+| [`nap`](plugins/skilva/skills/nap/SKILL.md) | Saves, clears the session and resumes on its own | A fresh session at the same point |
+| [`websearch`](plugins/skilva/skills/websearch/SKILL.md) | Searches the web | An answer with its sources |
+
+The full path is `brief`, `propose`, `build`, then `review`. A small, clear request goes straight to `build`. A brief or a proposal waits for your approval before it is built.
+
+## Good to know
+
+- **Activity tracking:** in a Git project, Skilva logs changed files in `.claude/trace.md`. The file stays on your machine and Git ignores it.
+- **`websearch`** needs the [Exa server](https://exa.ai/docs/get-started/exa-mcp), a search engine built for AI.
+- **`nap`** works in Claude Code with Paseo, Herdr or tmux. Elsewhere, it saves and leaves `/clear` to you.
 
 ## Tests
 
@@ -103,10 +67,10 @@ python plugins/skilva/tests/test_skilva.py
 node --test plugins/skilva/tests/*.test.cjs
 ```
 
-Sous Windows, 7 tests du réveil automatique de `nap` échouent encore.
+On Windows, 7 tests of the automatic `nap` wake-up still fail.
 
-## Origine
+## Origin and licenses
 
-Skilva part de neuf skills d'[Arsenal](https://github.com/mirkobozzetto/arsenal) v3.1.0, de Mirko Bozzetto, renommés et retravaillés. Le premier commit contient ces skills d'origine, pour pouvoir comparer.
+Skilva is derived from [Arsenal](https://github.com/mirkobozzetto/arsenal) v3.1.0 by Mirko Bozzetto.
 
-Licence MIT, voir [LICENSE](LICENSE).
+Skilva is released under the [MIT license](LICENSE). Code taken from Arsenal keeps its [original MIT license](ARSENAL-LICENSE).
