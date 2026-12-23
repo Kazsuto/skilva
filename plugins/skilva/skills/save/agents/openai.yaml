@@ -1,0 +1,3 @@
+interface:
+  display_name: "Save"
+  short_description: "Record where the session stands"

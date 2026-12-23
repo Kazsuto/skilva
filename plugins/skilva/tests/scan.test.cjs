@@ -22,14 +22,14 @@ function scan(tasks, frontmatter = "", flags = ["--json", "--claude-code"]) {
   return flags.includes("--json") ? JSON.parse(output).top : output.toString();
 }
 
-test("scopes the resume command to the first unfinished task", () => {
+test("finds the next task but resumes the whole brief", () => {
   const first = scan(`## 1. First\n- [ ] one\n\n## 2. Second\n- [ ] two\n`);
   assert.equal(first.next_task_id, "1");
-  assert.equal(first.next_command, "/skilva:build --tasks 1 docs/brief/demo");
+  assert.equal(first.next_command, "/skilva:build docs/brief/demo");
 
   const second = scan(`## 1. First\n- [x] one\n\n## 2. Second\n- [ ] two\n`);
   assert.equal(second.next_task_id, "2");
-  assert.equal(second.next_command, "/skilva:build --tasks 2 docs/brief/demo");
+  assert.equal(second.next_command, "/skilva:build docs/brief/demo");
 });
 
 test("supports stable T-prefixed task identifiers", () => {
@@ -37,7 +37,7 @@ test("supports stable T-prefixed task identifiers", () => {
     `## T01 — First\n- [x] one\n\n## T02 — Second\n### Detail\n- [ ] two\n`,
   );
   assert.equal(item.next_task_id, "T02");
-  assert.equal(item.next_command, "/skilva:build --tasks T02 docs/brief/demo");
+  assert.equal(item.next_command, "/skilva:build docs/brief/demo");
 });
 
 test("carries base and branch when the brief declares them, tolerates their absence", () => {
@@ -56,7 +56,7 @@ test("maps command names written before the rename", () => {
   const tasks = `## 1. First\n- [ ] one\n`;
   for (const old of ["/ship docs/brief/demo", "/ship:ship docs/brief/demo", "/skilva:build docs/brief/demo"]) {
     const item = scan(tasks, `resume_cmd: ${old}\n`);
-    assert.equal(item.next_command, "/skilva:build --tasks 1 docs/brief/demo");
+    assert.equal(item.next_command, "/skilva:build docs/brief/demo");
   }
   assert.equal(scan(tasks, "resume_cmd: /other docs/x\n").next_command, "/other docs/x");
 });

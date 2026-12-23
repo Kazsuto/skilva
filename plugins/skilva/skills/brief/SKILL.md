@@ -6,77 +6,142 @@ argument-hint: "<idea> [-a] [--html]"
 
 # Brief
 
-Settle what to build and for whom, write it down, get the user's approval,
-then stop. The brief stays silent on architecture and never implements.
+Settle what to build and for whom, write it down, get the user's approval, then
+stop.
 
-## Interview
+## Rules
 
-Read the request, the project instructions, `GLOSSARY.md` when there is one,
-and any existing brief for this feature first: use the glossary's words, and
-resume and update an existing brief, never duplicate it. Then ask only for the
-product decisions still missing: user, problem, scope, constraints, edge and
-error cases, observable success. Group related questions, use the runtime's
-question form when there is one, and give a recommended answer with each. Then
-end the turn and write no file until the answers arrive: a draft built on
-guesses steers them. Stop asking once scope and observable success are clear.
+- **Never implement**, and never launch build or a proposal yourself: a request
+  for a brief does not authorize them.
+- **No architecture:** the brief stays silent on it.
+- **Work solo.** Ask before any subagent or reviewer, even with `-a`, and explain
+  its scope and benefit first.
+- **User stops and scope changes** override pending steps.
 
-For each action that changes data, money or rights, the criteria say who may do
-it and what happens when it is refused, interrupted or run twice. Take the safe
-answer yourself and list it as an assumption; ask only when it changes the
-product.
+## Options
 
-With `-a`, take the recommended answers instead of asking and record each one
-as an assumption. `-a` grants no external permission.
+| Option | Effect |
+|---|---|
+| `-a` | Take the recommended answers instead of asking, record each one as an assumption, and skip the approval of step 4. It grants no external permission. |
+| `--html`, or an explicit request for a page | At the end, run the shared renderer `../skilva/scripts/render.py <brief.md>`, relative to this skill's directory. |
 
-## Write
+## Step 1: Read
+
+- The request, the project instructions, and `GLOSSARY.md` when there is one:
+  use its words.
+- In an existing project, the code the feature touches, to learn what it does
+  today, not to design.
+
+**A brief for this feature already exists:** its status decides.
+
+- `draft` or `ready`: resume it, never write a second one.
+- `in_progress`: resume it too, from its own `branch`, where the ticked boxes
+  are. On another branch, say so and ask before switching. A change that touches a
+  task already built gets a new task.
+- `shipped`: leave it as is. Write a new brief that links to it and starts from
+  what the feature does today.
+- `superseded`: its `proposal` carries the work now. Write nothing, say so and
+  give the command that reopens it, `/skilva:propose <proposal>`. When that
+  proposal is shipped, write a new brief as above.
+
+**Done when:** every fact the project can show has been looked up. It is yours to
+find, never a question.
+
+## Step 2: Ask
+
+Ask only for the product decisions still missing: user, problem, scope,
+constraints, edge and error cases, observable success.
+
+- **Group** related questions in one message, with the runtime's question form
+  when there is one. A question that depends on another one still open waits for
+  the next message.
+- **Recommend** an answer to each, worded so that a plain "yes" accepts it.
+- **Contradiction or double meaning:** when the code contradicts what the user
+  says, or one of their words could mean two things, show both and ask which is
+  right.
+- **A rule with several cases:** settle it on a concrete situation, the awkward
+  one included.
+- **Data, money or rights:** for each action that changes them, settle who may do
+  it and what happens when it is refused, interrupted or run twice. Take the safe
+  answer yourself and list it as an assumption; ask only when it changes the
+  product.
+
+Then end the turn and write no file until the answers arrive: a draft built on
+guesses steers them.
+
+**Done when:** scope and observable success are clear, and each product decision
+is either answered or listed as an assumption. Stop asking there.
+
+## Step 3: Write
 
 Write `docs/brief/<slug>/brief.md` and `tasks.md` from
 [references/brief-template.md](references/brief-template.md), one folder per
-feature. Derive the tasks from the acceptance criteria, as many as the work
-needs: every criterion is closed by at least one task. Each task leaves
-something that can be seen working from end to end and fits in one session. A
-preparatory cleanup, when needed, is its own first task.
+feature.
 
-`Boundary` lists the paths this feature owns and those it must not touch,
-which is what makes two briefs safe to run at the same time. It is not a file
+**Acceptance criteria** include the answers of step 2 on data, money and rights.
+
+**Boundary** lists the paths this feature owns and those it must not touch, which
+is what makes two briefs safe to run at the same time. It is not a file
 inventory. Leave it out rather than guess.
 
-In a Git repository, also write:
+**`base` and `branch`**, in a Git repository only:
 
 - `base`: the branch checked out now.
 - `branch`: the same as `base` when the user or the project instructions work
   directly on it, otherwise `feat/<slug>`.
 
-## Approve
+**Tasks** come from the acceptance criteria, as many as the work needs:
 
-The brief stays `draft` until the user approves it, because `ready` is what
-lets build run it. Show the scope, what is out of scope and every assumption in
-a few lines, then ask for approval. Apply corrections and ask again; on a yes,
-set `status: ready`. With `-a`, set `ready` directly and list the assumptions
-in the final report. A brief with an unanswered product question stays `draft`.
+- Each one leaves something that can be seen working from end to end, and fits
+  in one session.
+- Each one depends only on tasks placed before it.
+- A preparatory cleanup, when needed, is its own first task.
+- One mechanical change that would break the whole code at once, such as a
+  rename used everywhere, cannot be cut that way. Add the new form beside the
+  old, move the uses over in batches, then remove the old: one task each, with the
+  project still working at the end of each.
 
-## Finish
+**Done when:** every criterion can be checked without reading code and is closed
+by at least one task. Otherwise fix the criteria or the tasks before showing them.
 
-Only once the brief is `ready`:
+## Step 4: Approve
 
-- Report the paths, then the build command in the harness syntax
-  (`/skilva:build docs/brief/<slug>` in Claude Code), to run in a new session
-  so it starts from a clean context.
-- When a technical choice is still open (architecture, data model, library,
-  integration), end instead by asking whether to run a proposal on it, with
-  its command (`/skilva:propose docs/brief/<slug>`). Never start it yourself.
-- Only for `--html` or an explicit request, run the shared renderer
-  `../skilva/scripts/render.py <brief.md>`, relative to this skill's directory.
-- Do not commit unless asked.
+The brief stays `draft` until the user approves it, because `ready` is what lets
+build run it. Changing a `ready` or `in_progress` brief sets it back to `draft`
+first: the yes covered the earlier version. Keep its `base`, its `branch` and the
+boxes already ticked in `tasks.md`.
 
-## Skilva handoff
+1. Show the scope, what is out of scope and every assumption in a few lines, then
+   the tasks, one line each.
+2. Ask for approval. Apply corrections and ask again.
+3. On a yes, set `status: ready`.
 
-When the user asked Skilva for the whole path, return the brief, its readiness
-and the open decisions to it instead of a command: it goes on in this session
-once the brief is `ready`. A request for a brief alone never authorizes
-implementation. Never launch build yourself.
+With `-a`, set `ready` directly and list the assumptions in the final report.
 
-## Verify external facts
+**Done when:** the status is `ready`. A brief with an unanswered product question
+stays `draft`.
+
+## Step 5: Finish
+
+Do not commit unless asked. Report the paths, then end with the first case that
+fits:
+
+1. **The user asked Skilva for the whole path:** return the brief, its readiness
+   and the open decisions to it, with no command. It goes on in this session once
+   the brief is `ready`.
+2. **A technical choice is still open** (architecture, data model, library,
+   integration): ask whether to run a proposal on it, with its command,
+   `/skilva:propose docs/brief/<slug>`.
+3. **Otherwise:** give the build command, `/skilva:build docs/brief/<slug>`, to
+   run in a new session so it starts from a clean context.
+
+Write commands as above in Claude Code, and as `$skilva:build` in Codex.
+
+**Done when:** the paths are reported and the reply ends with one of these cases.
+
+## Reference
+
+### Verify external facts
 
 Before stating an external fact (a version, an API, a price, a date, a
 regulation, the behaviour of a tool or library, a person or company), search
@@ -84,8 +149,3 @@ first when the runtime offers web search: read the `websearch` skill and run
 one quick search, then cite the source. One search per fact; `--deep` only on
 request. Without web search, mark the claim unverified. Facts visible in the
 repository or the request need no search.
-
-## Execution policy
-
-Work solo. Ask before any subagent or reviewer, even with `-a`, and explain its
-scope and benefit first. User stops and scope changes override pending steps.

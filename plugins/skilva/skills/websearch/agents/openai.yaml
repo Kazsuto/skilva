@@ -1,0 +1,3 @@
+interface:
+  display_name: "Web Search"
+  short_description: "Answer with checked, cited web sources"

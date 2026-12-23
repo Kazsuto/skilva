@@ -1,4 +1,4 @@
-# brief templates
+# Brief templates
 
 `next` and `build` parse these two files: keep the frontmatter and the task
 format exactly as below, never as in an older brief. Leave out a section with

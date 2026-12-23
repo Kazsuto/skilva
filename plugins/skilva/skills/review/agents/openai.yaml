@@ -1,0 +1,3 @@
+interface:
+  display_name: "Review"
+  short_description: "Find what is wrong in code, without fixing it"

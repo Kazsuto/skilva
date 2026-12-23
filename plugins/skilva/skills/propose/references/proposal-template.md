@@ -1,4 +1,6 @@
-# Proposal template: three sizes, one numbering
+# Proposal template
+
+Three sizes, one numbering.
 
 ## Contents
 
@@ -40,7 +42,9 @@ base: <branch the work returns to>
 branch: <work branch, or the same as base>
 ```
 
-`resume_cmd` names the `PROPOSAL.md` file, not its folder.
+`resume_cmd` names the `PROPOSAL.md` file, not its folder, at its real path when
+`--out` moved it. Keep the bare `/build`: `next` turns it into the command of the
+harness in use.
 
 ## Sections and formats
 
@@ -63,7 +67,7 @@ shorter format skips numbers, it does not renumber: `short` goes 1, 5, 6, 7, 10.
 
 | Format | Ceiling | Use for |
 |---|---|---|
-| `short` | 80 lines | one reversible decision, one system |
+| `short` | 80 lines | one bounded, reversible decision in one system |
 | `standard` | 250 lines | a change inside one system |
 | `full` | 600 lines | crosses systems, teams or versions |
 
@@ -84,7 +88,8 @@ the task table and code identifiers.
 - **5**: a table, one line per option and why not. The status quo counts. Under
   it, the source of each external fact used: link or Context7 ID, and version.
 - **6**: what changes, concretely: files, modules, contracts, who may call what
-  and on whose data, failure handling.
+  and on whose data, failure handling. A contract is everything its caller must
+  know: inputs and results, but also order of calls, errors, settings and limits.
 - **7**: what this costs, how to go back, and what is still unverified. In
   `short` and `standard`, open questions live here too.
 - **8**: each question with who answers it, and by when or before which task.

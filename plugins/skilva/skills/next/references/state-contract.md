@@ -6,7 +6,7 @@ The frontmatter fields the brief/propose/build skills maintain so `next` can der
 
 | Field | Set by | Values |
 |-------|--------|--------|
-| `status` | brief (draft -> ready), build (-> in_progress -> shipped), propose (-> superseded) | `draft`, `ready`, `in_progress`, `shipped`, `superseded` |
+| `status` | brief (draft -> ready, back to draft before a `ready` or `in_progress` brief changes), build (-> in_progress -> shipped), propose (-> superseded, back to ready when its reopened proposal is rejected) | `draft`, `ready`, `in_progress`, `shipped`, `superseded` |
 | `next_action` | brief at finalize | one line: what shipping this does |
 | `resume_cmd` | brief at finalize | `/build docs/brief/<slug>` |
 | `shipped_at` | build on finish | ISO timestamp |
@@ -28,7 +28,7 @@ existed still scans, ships and resumes. Build asks once for the missing
 | `progress` | `tasks.md` checkbox counts |
 | `next_task` | the first unfinished checkbox in `tasks.md`, reported with the `##` heading it sits under |
 | `next_task_id` | the leading `T01` identifier, or legacy numeric identifier, of that heading |
-| `next_command` | `resume_cmd` scoped with `--tasks <next_task_id>` when the target is a brief |
+| `next_command` | `resume_cmd` in the harness syntax. It covers the whole spec: build skips the finished tasks and cuts the rest into batches when needed |
 
 The scanner recomputes these on every run, so they cannot go stale. Do not
 mirror the current task into `next_action`: that field is the artifact-level
@@ -52,13 +52,13 @@ instead of two.
 
 | Field | Set by | Values |
 |-------|--------|--------|
-| `status` | propose (Draft -> Review -> Accepted) | `Draft`, `Review`, `Accepted`, `Rejected` |
+| `status` | propose (Draft -> Review -> Accepted or Rejected, back to Draft when the user reopens one not shipped yet) | `Draft`, `Review`, `Accepted`, `Rejected` |
 | `next_action` | propose at finalize | one line |
 | `resume_cmd` | propose at finalize | `/build <path>/PROPOSAL.md` |
 | `source_brief` | propose at init, when a brief exists | `docs/brief/<slug>/` |
 | `base`, `branch` | propose at finalize, in a Git repository; build when missing | as in `brief.md` |
 
-Once accepted, PROPOSAL.md is immutable: build never edits it, task boxes included. On finish it writes a sibling `PROPOSAL.shipped` marker, which the scanner reads as shipped. A legacy `status: shipped` still counts.
+Build never edits an accepted PROPOSAL.md, task boxes included; only propose reopens it, on the user's yes. On finish it writes a sibling `PROPOSAL.shipped` marker, which the scanner reads as shipped. A legacy `status: shipped` still counts.
 
 ## The loop
 
@@ -80,4 +80,9 @@ build sets a brief `in_progress` when it starts. At finish it sets the brief `sh
 | review report | `docs/review/<date>-<slug>/report.md`, `type: review` | one point checkbox is unchecked |
 
 The resume list puts open saves first, newest first, then open specs and
-reviews. A review with an unchecked `[critical]` point comes before every spec.
+reviews, then what waits for approval. A review with an unchecked `[critical]`
+point comes before every spec.
+
+An open brief that a `[brief:<slug>]` line of `.claude/trace.md` logs as
+`shipped` stays on the board, marked `board may be stale`: the work landed
+outside build.

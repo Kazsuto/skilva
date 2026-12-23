@@ -7,6 +7,8 @@ const test = require("node:test");
 
 const SKILL_DIR = path.join(__dirname, "../skills/nap");
 const SKILL = fs.readFileSync(path.join(SKILL_DIR, "SKILL.md"), "utf8");
+const DEFAULT = "\n### New session (default)\n";
+const CLEARED = "\n### Same session (`--clear`)\n";
 const TRACE = path.join(__dirname, "../skills/save/scripts/trace.cjs");
 const NEXT_TEXT = 'T02 du brief docs/brief/nap : le skill ; puis "T03"';
 
@@ -21,18 +23,22 @@ test("saves with trace, asks nothing, keeps the given text as next", () => {
   assert.match(SKILL, /`--next`.*word for word/s);
 });
 
+test("keeps the two branches the tests below read", () => {
+  assert.ok(SKILL.indexOf(DEFAULT) > 0 && SKILL.indexOf(CLEARED) > SKILL.indexOf(DEFAULT));
+});
+
 test("opens a new session by default, clears this one only with --clear", () => {
-  const byDefault = SKILL.slice(SKILL.indexOf("## 2."), SKILL.indexOf("## 3."));
+  const byDefault = SKILL.slice(SKILL.indexOf(DEFAULT), SKILL.indexOf(CLEARED));
   assert.match(byDefault, /mcp__ccd_session__start_session/);
   assert.match(byDefault, /missing or refuses, do not retry.*`\/skilva:next resume`/s);
   assert.match(byDefault, /detach_session/);
   assert.doesNotMatch(byDefault, /clear_session/);
-  assert.match(SKILL, /## 3\. Same session \(`--clear`\).*clear_session/s);
+  assert.match(SKILL.slice(SKILL.indexOf(CLEARED)), /clear_session/);
 });
 
 test("in T3 Code, opens a thread in this folder or restarts this one with a fresh context", () => {
-  const byDefault = SKILL.slice(SKILL.indexOf("## 2."), SKILL.indexOf("## 3."));
-  const cleared = SKILL.slice(SKILL.indexOf("## 3."));
+  const byDefault = SKILL.slice(SKILL.indexOf(DEFAULT), SKILL.indexOf(CLEARED));
+  const cleared = SKILL.slice(SKILL.indexOf(CLEARED));
   assert.match(byDefault, /mcp__t3-code__create_threads/);
   assert.doesNotMatch(byDefault, /freshContext/);
   assert.match(cleared, /mcp__t3-code__t3_thread_send`.*`freshContext`: true/s);

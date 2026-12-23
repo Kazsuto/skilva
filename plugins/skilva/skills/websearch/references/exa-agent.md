@@ -16,22 +16,35 @@ once, without preliminary searches. Not for a single question or a known page.
   to return.
 - `systemPrompt`: sources to prefer, what counts as a duplicate.
 - `effort`: `low` for a few simple facts, `medium` for standard research.
-  Higher efforts need the user's yes, with `budget.maxCostDollars` on `auto`
-  and `ultra`.
-- `dataSources` (user's yes, extra charge): name the provider's data in both
-  `query` and `outputSchema`, otherwise it is ignored. `similarweb` traffic,
-  `fiber` companies and contacts, `financial_datasets` US stocks,
-  `baselayer` US company checks, `particle` podcasts, `affiliate` products,
-  `jinko` flights, `polymarket` odds, `macrobond` economic series.
-- `browse: true` (user's yes, `auto` or `ultra` only): sites that need filters
-  or clicks to show the answer.
+
+**Only with the user's yes:**
+
+- A higher `effort`, with `budget.maxCostDollars` on `auto` and `ultra`.
+- `browse: true`, on `auto` or `ultra` only: sites that need filters or clicks to
+  show the answer.
+- `dataSources`, most of them at an extra charge. Name the provider's data in
+  both `query` and `outputSchema`, otherwise it is ignored:
+
+| Data | Provider |
+|---|---|
+| Website traffic | `similarweb` |
+| Companies and contacts | `fiber` |
+| US stocks | `financial_datasets` |
+| US company checks | `baselayer` |
+| Podcasts | `particle` |
+| Products | `affiliate` |
+| Flights | `jinko` |
+| Prediction market odds | `polymarket` |
+| Economic series | `macrobond` |
 
 ## Follow the run
 
 `status: "running"` means it continues: call `agent_run_status` with its `id`
 until `completed`, `failed` or `cancelled`, often two minutes or more. Do not
-search for the same items meanwhile. Never start a second run for the
-same task: each one is billed. An interrupted call does not stop the run.
+search for the same items meanwhile.
+
+**Never start a second run for the same task:** each one is billed, and an
+interrupted call does not stop the run.
 
 To narrow, complete or extend a completed run: a new `agent_run` with
 `previousRunId`, plus the rows already found in `input.exclusion`. An

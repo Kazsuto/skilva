@@ -29,7 +29,7 @@ const SKIP = new Set(["node_modules", ".git", "target", "dist", ".next", "vendor
 
 // Both clients scope plugin skills: `/skilva:build` in Claude Code, `$skilva:build` in Codex,
 // where the bare `$build` loads nothing. Artifacts keep the neutral `/build`; it is rewritten here, at display time.
-const SKILLS = new Set(["skilva", "brief", "propose", "build", "next", "nap", "save", "review", "websearch"]);
+const SKILLS = new Set(["skilva", "brief", "propose", "build", "debug", "test", "next", "nap", "save", "review", "websearch"]);
 // Artifacts written before the rename still hold the Arsenal command names.
 const RENAMED = { arsenal: "skilva", ship: "build", trace: "save" };
 const COMMAND = /^\/([a-z-]+)(?::([a-z-]+))?(?=\s|$)/;
@@ -265,10 +265,6 @@ function collect(root) {
     if (b === "wip") resume = `/${isPrd ? "brief" : "propose"} ${target}`;
     else if (!resume) resume = `/${isReview ? "review" : "build"} ${target}`;
     resume = currentCommand(resume);
-    const nextCommand =
-      isPrd && nextTaskId && /^\/build(?:\s|$)/.test(resume)
-        ? resume.replace(/^\/build/, `/build --tasks ${nextTaskId}`)
-        : resume;
 
     items.push({
       kind,
@@ -284,8 +280,7 @@ function collect(root) {
       next: fm.next_action || "",
       base: fm.base || null,
       branch: fm.branch || null,
-      resume: harnessCommand(resume),
-      next_command: harnessCommand(nextCommand),
+      next_command: harnessCommand(resume),
       repo: path.basename(root),
       path: relTo(root, file),
     });

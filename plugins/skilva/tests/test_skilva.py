@@ -51,6 +51,32 @@ class SkillContractTests(unittest.TestCase):
                 self.assertIn(f"| `{path.name}` |", body)
 
 
+class LayoutTests(unittest.TestCase):
+    """Every SKILL.md has the same sections, in the same order."""
+
+    ORDER = re.compile(
+        r"Rules\n(Options\n)?(Where to start\n)?(Step \d+: .+\n){2,}(Reference\n)?"
+    )
+
+    def test_every_skill_follows_the_shared_layout(self):
+        paths = sorted((PLUGIN_ROOT / "skills").glob("*/SKILL.md"))
+        self.assertGreater(len(paths), 0)
+        for path in paths:
+            with self.subTest(skill=path.parent.name):
+                _, body = frontmatter(path)
+                body = re.sub(r"(?ms)^```.*?^```$", "", body)
+                self.assertEqual(len(re.findall(r"(?m)^# ", body)), 1)
+                titles = re.findall(r"(?m)^## (.+)$", body)
+                self.assertRegex("\n".join(titles) + "\n", rf"\A{self.ORDER.pattern}\Z")
+                numbers = [int(n) for n in re.findall(r"(?m)^## Step (\d+):", body)]
+                self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
+                for step in re.findall(r"(?ms)^## (Step .*?)(?=^## |\Z)", body):
+                    last = step.strip().split("\n\n")[-1]
+                    self.assertTrue(last.startswith("**Done when:** "), step.splitlines()[0])
+                    self.assertEqual(step.count("**Done when"), 1, step.splitlines()[0])
+                self.assertNotRegex(body, r"(?i)\bphase \d|\*\*Gate")
+
+
 class SharedLineTests(unittest.TestCase):
     SKILLS = ("brief", "propose", "build")
 
@@ -58,10 +84,9 @@ class SharedLineTests(unittest.TestCase):
         blocks = {}
         for name in self.SKILLS:
             text = (PLUGIN_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-            start = text.find("## Verify external facts\n")
-            self.assertGreaterEqual(start, 0, name)
-            end = text.find("\n## ", start + 1)
-            blocks[name] = text[start:end].strip()
+            found = re.search(r"\n### Verify external facts\n(.*?)(?=\n#{2,3} |\Z)", text, re.S)
+            self.assertIsNotNone(found, name)
+            blocks[name] = found[1].strip()
         self.assertEqual(len(set(blocks.values())), 1, blocks)
 
 

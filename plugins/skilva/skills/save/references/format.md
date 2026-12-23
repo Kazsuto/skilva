@@ -1,7 +1,7 @@
-# save ledger format
+# Save ledger format
 
-Written for whoever changes `trace.cjs`, `ledger.cjs` or `scan.cjs`: no skill
-loads it.
+Written for whoever changes `trace.cjs`, `ledger.cjs` or `scan.cjs`. Using them
+does not need it.
 
 ## Location
 

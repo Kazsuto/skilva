@@ -5,6 +5,8 @@ follow the conversation language; frontmatter keys and point ids stay in
 English. `next` reads `type: review` and counts the checkboxes: the report
 stays open while one point is unchecked.
 
+## Template
+
 ```markdown
 ---
 type: review
@@ -39,18 +41,21 @@ reviewed: <commit or snapshot hash the readers read, alone>
 ## Verification
 
 <confirmed / probable counts, dropped count, GitNexus used or not, REVIEW.md
-followed or absent, no automatic checks>
+followed or absent, planned work read or none found, no automatic checks>
 ```
 
-"No automatic checks" is one line, written when nothing runs the project's
-checks by itself (no CI, no Git hook) and no earlier report says so.
+## Filling it in
 
-A problem appears once: leave "What is not logical" out when every
-contradiction is already a point above, and "Already there before" when there
-is none. Its lines never get a checkbox: they would keep the report open.
+Keep the frontmatter keys, the `- [ ] R01 [severity]` shape and the final
+`-> <skill>` exactly; adapt the prose.
 
-Each point ends with `-> <skill>`. Tick it in two cases only, and say which at
-the end of its line:
-
-- fixed: `Fixed: <commit or proof>`;
-- refused by the user: `Refused: <their reason>`.
+- **A problem appears once.** Leave "What is not logical" out when every
+  contradiction is already a point above, and "Already there before" when there is
+  none. The lines of that last list never get a checkbox: they would keep the
+  report open.
+- **"No automatic checks"** is one line, written when nothing runs the project's
+  checks by itself (no CI, no Git hook) and no earlier report says so.
+- **Tick a point in three cases only,** and say which at the end of its line:
+  - fixed: `Fixed: <commit or proof>`;
+  - refused by the user: `Refused: <their reason>`;
+  - proven wrong after the report: `Dropped: <proof>`.

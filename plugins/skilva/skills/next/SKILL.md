@@ -1,70 +1,90 @@
 ---
 name: next
-description: Start a session from what was left - session saves, briefs, proposals, review reports - and ask what to continue. Never resume or implement automatically.
+description: Shows what was left open - session saves, briefs, proposals, review reports - and asks what to continue, without starting the work. Use when the user starts a session, says "on reprend" or "où on en est", or asks what is left to do.
 argument-hint: "[--all] [feature]"
 ---
 
 # Next
 
-Run scripts/scan.cjs inside the intended repository, any folder of it.
---json is for tooling; --all includes completed work. A feature name is not a
-script argument (the script reads it as a folder): run the scan, then answer
-about that feature. In Claude Code pass
---claude-code, so commands come out callable (`/skilva:build`). The scanner
-recognizes shipped markers as terminal.
+Find what was left open, let the user pick, hand the pick to Skilva.
 
-## Resume a session
+## Rules
 
-Next is the start of a session; `save` ends one. When the scan opens with
-a `Next:` line from the newest session save, offer it first: ask only « On
-reprend : <its next> ? » in the conversation language and wait. On yes,
-run `scripts/scan.cjs --resume <its date>` and hand the whole save to
-Skilva: its `next` line is the work, its `left` and `remember` lines bind it.
-On no, or without such a line, show the numbered list of open saves, specs and
-review reports, drafts included (for each save, what was done and what is left), ask only « On continue quoi ? » and wait. In Claude Code and Codex
-the SessionStart hook prints the same with this instruction after
-`/clear`; elsewhere the user runs next. A first message that already asks for
-something comes first: do it, then recall the pending save in one line. A
-message that only asks to resume (« on reprend ») is already the yes when a
-single save is open: name it in one line and go on. With several, show the list.
+- **Never start the work yourself.** A request to resume lets Skilva open the
+  picked artifact and choose the next step, nothing more: never run a recommended
+  action the user did not ask for, and never reopen shipped work.
+- **Work solo.**
 
-Invoked with `resume` (`nap` sends `skilva:next resume` to the session it opens), or told
-to resume without a question: no question. Run `scripts/scan.cjs --resume
-<newest save's date>` and hand the whole save to Skilva at once. Without a
-`Next:` line, show the list as above and wait.
+## Options
 
-When the user picks a session save, run `scripts/scan.cjs --resume
-<its date>` so it is not offered again, then hand the whole save to
-Skilva, which picks the skill and keeps its approval gates. A picked spec
-or review goes to Skilva the same way. Next never starts the work.
+| Option | Effect |
+|---|---|
+| `--all` | Show completed work too: pass it to the scan. |
+| `<feature>` | Answer about that feature after the scan. Never pass it to the script, which would read it as a folder. |
 
-Before handing a save over, compare it with `git status` and `git log`. Where
-they disagree the repository is right: say the difference in one line and pass
-it on with the save.
+## Step 1: Scan
 
-## Board
+Run `scripts/scan.cjs`, resolved from this skill's directory, from any folder of
+the intended repository:
 
-A review with an unchecked critical point leads the board: say so first.
-`WAITING FOR APPROVAL` lists the briefs and proposals the user has not approved
-yet: show what each one asks and wait for the answer. Never build them.
-`Last resumed, no save since` is a session that may have stopped halfway:
-check `git status` and `git log` before calling its action finished or not.
+- `--claude-code`: always in Claude Code, so commands come out callable
+  (`/skilva:build`);
+- `--json`: for tooling only.
 
-Report the most useful open action. Do not re-read every artifact body after
-a sufficient scan. Read a specific artifact only for a requested detail.
-Distinguish implemented work waiting for user acceptance from work to redo.
-An old todo or reminder is not evidence that a completed fix needs another
-diagnosis. Never execute the recommended action without a user request.
+Open an artifact only for a detail the user asks for: the scan is enough for the
+rest.
 
-## Skilva handoff
+**Done when:** the scan has printed the board.
 
-Return the open-work result to Skilva when it called this skill. A request
-to resume work authorizes Skilva to inspect the selected artifact and choose
-the next step; a status-only request stops here. Never reopen shipped work.
+## Step 2: Ask, or go on
 
-## Execution policy
+Take the first case that fits. Ask in the conversation language, then wait.
 
-Work solo. Ask before any subagent or reviewer, even in auto mode, and explain
-its scope and benefit first. Use existing context before asking questions. Stop
-when the requested result is delivered. User stops and scope changes override
-pending steps.
+| Case | Do |
+|---|---|
+| The first message already asks for something else | That first, then recall the pending save in one line |
+| Invoked with `resume`, as `nap` does in the session it opens, or told to resume without asking | Take the newest save, no question. The scan does not open with `Next:`: the list |
+| The user only wants to know where things stand | Report what is open and the most useful action, then stop |
+| The user only asks to resume (« on reprend ») | A single open save: name it in one line and go on, no question. Several: the cases below |
+| The scan opens with `Next:`, from the newest save | Ask only « On reprend : <its next> ? ». On no: the list |
+| Anything else | The list |
+
+**The list:** number the open saves, specs and review reports, drafts included.
+For each save, give what was done and what is left. Then ask only « On continue
+quoi ? ».
+
+In Claude Code and Codex the SessionStart hook prints the saves with these
+instructions at startup and after `/clear`.
+
+### Signals on the board
+
+| Signal | What to do |
+|---|---|
+| A review with a `critical` count | It leads the board: say so first |
+| `WAITING FOR APPROVAL` | The user has not approved these briefs and proposals: show what each one asks and wait for the answer. Never build them |
+| `Last resumed, no save since` | The session may have stopped halfway: check `git status` and `git log` before calling its action finished or not |
+| `trace: shipped - board may be stale` | The work was logged as delivered: check it before offering it again |
+
+Work that is done and waits for the user's acceptance is not work to redo. An old
+todo or reminder is no evidence that a finished fix needs another diagnosis.
+
+**Done when:** the user has picked, a case above picks for them, or the status is
+given. In that last case, stop here.
+
+## Step 3: Hand over
+
+Once a save is chosen:
+
+1. Run `scripts/scan.cjs --resume <its date>`, so it is not offered again.
+   If it answers `No open save`, another session may have taken it: say so and ask
+   before going on.
+2. Compare it, its branch included, with `git status` and `git log`: it was true
+   when written. Where they disagree the repository is right: say the difference
+   in one line and pass it on.
+3. Hand the whole save to Skilva, which picks the skill and keeps its approval
+   gates: `next` is the work, `left` and `remember` bind it.
+
+A picked spec or review goes straight to Skilva. If Skilva called this skill,
+return the result to it.
+
+**Done when:** the pick is handed over. Then stop.

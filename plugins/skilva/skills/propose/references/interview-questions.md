@@ -1,9 +1,7 @@
 # Interview questions
 
-A bank to pick from, not a questionnaire. Ask only the questions whose answer
-could change the decision and that the request, the brief or the code do not
-already answer. The options are starting points: replace them with the concrete
-ones of the project.
+A bank to pick from, not a questionnaire. The options are starting points:
+replace them with the concrete ones of the project.
 
 ## Problem
 
