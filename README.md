@@ -107,7 +107,7 @@ The full path is `brief`, `propose`, `build`, then `review`. A small, clear requ
 - **What runs on its own:** two hooks (scripts your agent launches automatically). One lists open work when a session starts, the other logs changed files after each reply. They call Git and send nothing over the network.
 - **Context cost:** about 700 tokens added to every session, as estimated by `claude plugin details`.
 - **Activity tracking:** in a Git project, Skilva logs changed files in `.claude/trace.md`. The file stays on your machine and Git ignores it.
-- **`nap`** opens the new session itself in the Claude desktop app. When the app refuses, it gives you the command to run.
+- **`nap`** opens the new session itself in the Claude desktop app and in T3 Code. With `--clear`, T3 Code also resumes the work by itself; elsewhere you send a message. When the app refuses, it gives you the command to run.
 
 ## Help and contributing
 

@@ -30,6 +30,14 @@ test("opens a new session by default, clears this one only with --clear", () => 
   assert.match(SKILL, /## 3\. Same session \(`--clear`\).*clear_session/s);
 });
 
+test("in T3 Code, opens a thread in this folder or restarts this one with a fresh context", () => {
+  const byDefault = SKILL.slice(SKILL.indexOf("## 2."), SKILL.indexOf("## 3."));
+  const cleared = SKILL.slice(SKILL.indexOf("## 3."));
+  assert.match(byDefault, /mcp__t3-code__create_threads/);
+  assert.doesNotMatch(byDefault, /freshContext/);
+  assert.match(cleared, /mcp__t3-code__t3_thread_send`.*`freshContext`: true/s);
+});
+
 test("sends the words the SessionStart banner resumes on without asking", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "skilva-nap-banner-"));
   execFileSync("git", ["init", "-q"], { cwd: root });
