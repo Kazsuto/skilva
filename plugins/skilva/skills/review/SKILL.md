@@ -127,16 +127,28 @@ say so in the report.
 
 ### Launch
 
-One reader per angle, in parallel, read-only, as
-[references/harness.md](references/harness.md) says. For a diff under 200 changed
-lines of code (added plus deleted, new files included, lockfiles and generated
-files left out), a single reader covers all the chosen angles.
+In parallel, read-only, as [references/harness.md](references/harness.md) says.
+Count the changed lines of code (added plus deleted, new files included, lockfiles
+and generated files left out):
+
+| Diff | Readers |
+|---|---|
+| under 200 lines | one, for all the chosen angles |
+| 200 lines or more | one per zone for bugs and performance, plus one on the whole diff for all the other angles |
+| none (project, folder, feature) | the same split, on the code of the scope |
+
+**Zones:** a reader that holds less code follows each path further. Cut the scope
+into parts of about 1,500 lines, three at most, by feature or by the files that call
+each other, never by file type: a call and what it calls stay together, even across
+languages, and tests go with the code they cover. Under 1,500 lines there is one zone.
+Save one diff file per zone, and give its reader the list of the other changed files,
+to open when a path leads there. Every changed file belongs to one zone.
 
 Give each one, without suggesting any finding:
 
 - the scope: the root to read, the copy when there is one, with the paths, or the
-  diff file to read in full first;
-- the severity scale and its angle's instructions, from
+  diff file to read in full first, its zone's or the whole one;
+- the severity scale and the instructions of each of its angles, from
   [references/angles.md](references/angles.md);
 - the text of `REVIEW.md` and the user's worry;
 - for consistency, the plan and the written rules gathered above.

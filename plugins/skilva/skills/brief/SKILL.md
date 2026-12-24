@@ -78,7 +78,8 @@ Write `docs/brief/<slug>/brief.md` and `tasks.md` from
 [references/brief-template.md](references/brief-template.md), one folder per
 feature.
 
-**Acceptance criteria** include the answers of step 2 on data, money and rights.
+**Acceptance criteria** include every answer of step 2 that changes what the user
+will observe, and those on data, money and rights.
 
 **Boundary** lists the paths this feature owns and those it must not touch, which
 is what makes two briefs safe to run at the same time. It is not a file

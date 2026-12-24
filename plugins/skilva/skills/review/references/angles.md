@@ -1,7 +1,7 @@
 # Reader instructions, one set per angle
 
-Give each reader the severity scale and the section of its angle, or of every
-chosen angle when it is the only reader, with what SKILL.md step 2 lists.
+Give each reader the severity scale and the section of every angle it covers, with
+what SKILL.md step 2 lists.
 
 ## Contents
 
@@ -21,15 +21,26 @@ Return every minor problem that is worth fixing. Taste is not a finding.
 
 ## bugs
 
+First list what the user can do with this code. Follow each action to its lasting
+effect (file, database, screen, export) through every function it crosses, then ask
+of that path:
+
 - **Logic:** wrong conditions, off-by-one, race conditions, behaviour that
   contradicts the function's name or comment.
 - **Failures:** unhandled errors, empty or missing values, resources never
-  released, operations interrupted, repeated or half done.
+  released, operations interrupted, repeated or half done. At each write, delete or
+  replacement: what is left if it stops just before, just after, or runs twice?
+- **States:** the same action during another one, after an undo, on an empty,
+  resized, moved or closed target.
+- **Calls to a library or the system:** what the call really does, errors and
+  limits included. Its name proves nothing: open its source when it is on the disk
+  (package folder, dependency cache).
 - **Tests:**
   - a guard on rights, money or data that no test covers, all of them in one
     finding;
   - a test that cannot fail, because its expected value is computed like the code
-    or a stand-in imitates what it tests;
+    or a stand-in imitates what it tests. Behind a stand-in, read the real call:
+    nothing has proved it;
   - a test the change weakened.
 
 ## security

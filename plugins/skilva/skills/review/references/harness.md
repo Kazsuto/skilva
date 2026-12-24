@@ -1,7 +1,7 @@
 # Launching readers in each harness
 
-One generic read-only reader, launched once per angle, or once for a small diff
-(SKILL.md step 2).
+One generic read-only reader, launched as many times as the table of SKILL.md
+step 2 says.
 
 ## In every harness
 

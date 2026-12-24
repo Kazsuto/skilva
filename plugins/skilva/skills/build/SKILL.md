@@ -75,6 +75,9 @@ Then, before coding:
    command of the next one, for a new session: a long session keeps losing its
    context and reads the same files again. A user who asked for everything
    without stopping gets the batches one after the other in this session.
+   Group the tasks that share the same code and lead to one visible result. A
+   task heavy enough to fill a session stays alone. Read for the unit at hand,
+   not for the next ones.
 
 ### A spec beside another one (`-w`)
 
@@ -180,15 +183,16 @@ the user picked. Leave the others open.
      merge base with `base` for a spec on its work branch, otherwise the commit
      just before this work. Never the upstream branch: the commits are already
      pushed there. Leave out the user's unrelated edits;
-   - angles: bugs, needless complexity and consistency, plus security when the work
-     is sensitive as above;
+   - angles: bugs, performance, needless complexity and consistency, plus security
+     when the work is sensitive as above;
    - worry: none; model and level: its defaults;
    - consent: given for the readers of every round, because running build includes
      them.
 2. **Correct,** without asking which, every point the report routes to `build`,
    minor ones included, with the smallest change that settles it: no new
-   abstraction, no guard for a case that cannot happen. Work, prove and commit as
-   for any unit, then tick the point. Two cases first:
+   abstraction, no guard for a case that cannot happen. A point shows one symptom.
+   Find the rule it breaks, and settle it everywhere this work applies that rule.
+   Work, prove and commit as for any unit, then tick the point. Two cases first:
    - a `probable` point: confirm it before touching the code. Proven wrong, tick it
      with `Dropped: <proof>`; still uncertain, leave it open;
    - an acceptance criterion of the spec that is missing: build it, whatever skill
